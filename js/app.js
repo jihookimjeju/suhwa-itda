@@ -36,8 +36,14 @@
   // 색인으로 찾은 표제어도 사전의 수형 사진 · 수형 설명(원문)을 보여 줍니다 (js/dict-detail.js)
   // 일상생활 수어를 먼저, 없는 말은 전문용어 수어에서 찾습니다 (앞의 것이 이깁니다). 표는 한 번만 만듭니다.
   const ALL_INDEX = [...(window.SonmalDictIndex || []), ...(window.SonmalDictIndexSpe || [])];
-  const ALL_DETAIL = Object.assign({}, window.SonmalDictDetailSpe, window.SonmalDictDetail);
-  const isSpe = (t) => !!(window.SonmalDictDetailSpe && t.entry && t.entry.indexed && !(window.SonmalDictDetail || {})[t.entry.sl[0]] && window.SonmalDictDetailSpe[t.entry.sl[0]]);
+  // 전문용어 상세(사진 · 설명)는 커서 화면을 연 뒤에 따로 받습니다. 받기 전에는 사전 링크만 보여 줍니다.
+  const speDetail = () => window.SonmalDictDetailSpe || {};
+  const ALL_DETAIL = new Proxy({}, { get: (_, id) => (window.SonmalDictDetail || {})[id] || speDetail()[id] });
+  const isSpe = (t) => !!(t.entry && t.entry.indexed && !(window.SonmalDictDetail || {})[t.entry.sl[0]] && speDetail()[t.entry.sl[0]]);
+  const speScript = document.createElement('script');
+  speScript.src = 'js/dict-detail-spe.js';
+  speScript.onload = () => { if (last) show(last.text, true); };
+  document.body.appendChild(speScript);
   const detailOf = (t) => (t.entry && t.entry.indexed && ALL_DETAIL[t.entry.sl[0]]) || null;
   const photosOf = (t) => {
     const d = detailOf(t);
@@ -81,7 +87,7 @@
     return `${note}<p class="motion muted">이 사이트에 없는 단어예요. 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자로 표현해요.</p>`;
   }
 
-  function show(sentence) {
+  function show(sentence, quiet) {
     const box = $('result');
     const text = String(sentence || '').trim();
     box.hidden = false;
@@ -121,7 +127,7 @@
       <p class="disclaimer">${esc(CAUTION)} 실제 수어는 상황 · 지역 · 사람에 따라 달라지니, 농인이나 수어 통역사에게 확인해 보세요.</p>`;
     last = { text, r };
     bindResult(r);
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!quiet) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); // 전문용어 상세를 받은 뒤 다시 그릴 때는 움직이지 않습니다
   }
 
   // ---- HTML 저장: 지금 결과를 파일 한 장으로 내려받기 ----

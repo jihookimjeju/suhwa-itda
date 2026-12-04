@@ -146,11 +146,14 @@
 
   // 사전 대응표현을 찾기 쉽게 다듬습니다: "(동물)사자" → 사자, "부인(하다)" → 부인 · 부인하다, "-애"는 뺍니다
   function cleanAlias(a) {
-    const s = a.trim();
+    // 전문용어 표제어의 한자 '통신 [通信]'는 떼고 찾습니다
+    const s = a.replace(/\s*\[[^\]]*\]/g, '').replace(/[?!.~]+$/, '').trim(); // 문장부호(말 다했어?)도 뗍니다
     if (!s || s.startsWith('-') || s.startsWith('※')) return []; // ※ 는 사용 주의 안내라 단어가 아닙니다
     const m = s.match(/^(.*?)\((.*?)\)(.*)$/);
-    if (!m) return [s];
-    return [...new Set([m[1] + m[3], m[1] + m[2] + m[3]].map((x) => x.trim()).filter(Boolean))];
+    const out = m ? [m[1] + m[3], m[1] + m[2] + m[3]].map((x) => x.trim()).filter(Boolean) : [s];
+    // '사회 통합'처럼 띄어 쓴 표제어는 붙여 쓴 꼴(사회통합)로도 찾습니다
+    for (const x of [...out]) if (/\s/.test(x)) out.push(x.replace(/\s+/g, ''));
+    return [...new Set(out)];
   }
 
   // 단어 찾기 표: 이 사이트 단어 → 그 단어의 사전 대응표현 → 사전 전체 색인 순서로 앞의 것이 이깁니다
@@ -163,7 +166,7 @@
     for (const w of words) map.set(w.word, w);
     for (const w of words) for (const a of (w.aka || [])) for (const c of cleanAlias(a)) if (!map.has(c)) map.set(c, w);
     for (const [id, names] of index || []) {
-      const entry = { word: names.split(',')[0].trim(), sl: [id], aliases: names, indexed: true };
+      const entry = { word: (cleanAlias(names.split(',')[0])[0] || names.split(',')[0]).trim(), sl: [id], aliases: names, indexed: true };
       for (const a of names.split(',')) for (const c of cleanAlias(a)) if (!map.has(c)) map.set(c, entry);
     }
     lookupCache.set(key, { words, map });

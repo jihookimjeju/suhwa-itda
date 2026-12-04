@@ -15,7 +15,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function main() {
   const map = new Map();
   let empty = 0;
-  for (let p = 1; p < 1000; p++) {
+  for (let p = 1; p < 5000; p++) { // 전문용어는 1,000쪽이 넘습니다
     let n = 0;
     // 가끔 빈 쪽이 오므로 세 번까지 다시 받아 봅니다
     for (let tryNo = 0; tryNo < 3 && !n; tryNo++) {

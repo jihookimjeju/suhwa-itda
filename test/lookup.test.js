@@ -122,3 +122,26 @@ test('X했어요 → 사전 표제어 X (오해했어요 → 오해), 올해 · 
   assert.ok(t[0].entry);
   assert.deepStrictEqual(toSign('올해 여름', WORDS, REAL).tokens.map((x) => x.gloss), ['올해', '여름']);
 });
+
+test('전문용어 수어 10,268개도 빠짐없이: 사진 · 설명이 있고, 검색하면 그 말로 나온다', () => {
+  const CTE = require('../js/dict-index.js');
+  const SPE = require('../js/dict-index-spe.js');
+  const DETAIL = require('../js/dict-detail-spe.js');
+  const { cleanAlias: clean } = require('../js/gloss.js');
+  assert.ok(SPE.length >= 10000);
+  // 사전에 수형 설명은 모두 있고, 사진이 없는 표제어는 사전 자체에 사진이 없는 2개(18032 · 19546)뿐
+  assert.deepStrictEqual(SPE.filter(([id]) => !(DETAIL[id] && DETAIL[id][1])).map(([id]) => id), []);
+  assert.deepStrictEqual(SPE.filter(([id]) => !DETAIL[id][0].length).map(([id]) => id), [18032, 19546]);
+  const ALL = [...CTE, ...SPE];
+  const bad = [];
+  for (const [, names] of SPE) for (const raw of names.split(',')) for (const w of clean(raw)) {
+    if (/\s/.test(w) || ['가요', '가면', '와', '네', '안', '못', '않다', '당신', '저'].includes(w)) continue;
+    const t = toSign(w, WORDS, ALL).tokens;
+    const e = t.length === 1 && t[0].entry;
+    const names2 = e ? [e.word, ...(e.aka || []).flatMap(clean), ...String(e.aliases || '').split(',').flatMap(clean)] : [];
+    if (!names2.includes(w)) bad.push(w);
+  }
+  assert.deepStrictEqual(bad, []);
+  // 한자 · 띄어쓰기를 떼고 찾는다: '사회 통합' → 사회통합
+  assert.strictEqual(toSign('사회 통합', WORDS, ALL).tokens[0].entry.sl[0], 13196);
+});
