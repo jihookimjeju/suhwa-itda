@@ -133,6 +133,22 @@
     return [{ base: nounLike || !bases.length ? noun : bases[0], entry: null }];
   }
 
+  // 띄어쓰기를 수어 단어 단위로 맞춥니다.
+  // '다음 주'처럼 떨어져 써도 사전에 한 단어(다음주)로 있으면 붙이고,
+  // '주말동안'처럼 붙여 써도 '동안'은 따로 하는 수어라 뗍니다.
+  function joinSplit(eojeols, map) {
+    const out = [];
+    for (let i = 0; i < eojeols.length; i++) {
+      const next = eojeols[i + 1];
+      const joined = next ? eojeols[i] + next : '';
+      if (joined && map.has(stripParticle(joined))) { out.push(joined); i++; continue; }
+      const m = eojeols[i].match(/^(.+?)(동안.*)$/);
+      if (m) out.push(m[1], m[2]);
+      else out.push(eojeols[i]);
+    }
+    return out;
+  }
+
   function toSign(sentence, words, index) {
     const map = buildLookup(words, index);
     const tokens = [];
@@ -143,7 +159,7 @@
       return { gloss: word, entry, known: !!entry, sign: entry ? word : null, ...extra };
     };
 
-    for (const [i, eojeol] of splitWords(sentence).entries()) {
+    for (const [i, eojeol] of joinSplit(splitWords(sentence), map).entries()) {
       // 문장 맨 앞의 '네 · 예'는 대답(그래요)입니다. '너'의 '네'와 헷갈리지 않게 먼저 봅니다
       if (i === 0 && (eojeol === '네' || eojeol === '예')) {
         const yes = map.get('끄덕이다');

@@ -59,3 +59,10 @@ test('실제 사전 색인: 영화 · 치킨 같은 단어도 표제어로 찾�
 test('봤어요 → 보다 (줄기 없이 대응표현으로)', () => {
   assert.deepStrictEqual(glosses('영화 봤어요'), ['영화', '보다']);
 });
+
+test('띄어쓰기를 수어 단어로: 다음 주 → 다음주, 주말동안 → 주말 · 동안', () => {
+  const REAL = require('../js/dict-index.js');
+  const r = toSign('주말동안 잘 쉬고 다음 주 월요일에 만나요', WORDS, REAL).tokens;
+  assert.deepStrictEqual(r.map((t) => t.gloss), ['주말', '동안', '잘', '쉬다', '다음주', '월요일', '만나다']);
+  assert.strictEqual(r[4].entry.sl[0], 6443);
+});
