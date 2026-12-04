@@ -111,3 +111,20 @@ test('마셔요 → 마시다, 가져가요는 질문이 아님, 밥 → 식사 
   assert.strictEqual(b.gloss, '밥');
   assert.strictEqual(b.entry.sl[0], 10419);
 });
+
+test('붙여 쓴 말도 나눈다: 집가고 싶다 → 집 · 가다 · 원하다', () => {
+  const REAL = [...require('../js/dict-index.js'), ...require('../js/dict-index-spe.js')];
+  const g = (s) => toSign(s, WORDS, REAL).tokens.map((t) => t.gloss);
+  assert.deepStrictEqual(g('집가고 싶다'), ['집', '가다', '원하다']);
+  assert.deepStrictEqual(g('집에가고싶어'), ['집', '가다', '원하다']);
+  assert.deepStrictEqual(g('친구만나요'), ['친구', '만나다']);
+  assert.deepStrictEqual(g('영화보고 싶어요'), ['영화', '보다', '원하다']);
+  assert.deepStrictEqual(g('영화 보고 싶어요'), ['영화', '보다', '원하다']);
+  assert.deepStrictEqual(g('밥먹고 싶어'), ['밥', '먹다', '원하다']);
+  // 나누면 안 되는 말
+  assert.deepStrictEqual(g('가방'), ['가방']);
+  assert.deepStrictEqual(g('시집가다'), ['시집가다']);
+  assert.deepStrictEqual(g('만지면 안 돼요'), ['만지다', '금지']);
+  assert.deepStrictEqual(g('영화 재미있었어요'), ['영화', '재미']);
+  assert.ok(toSign('저는 조성현이에요', WORDS, REAL).tokens.some((t) => t.name));
+});

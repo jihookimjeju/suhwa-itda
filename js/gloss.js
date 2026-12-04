@@ -267,6 +267,55 @@
     return e;
   }
 
+  // 붙여 쓴 말 나누기: 집가고 → 집 + 가고, 집에가고싶어 → 집에 + 가고 + 싶어.
+  // 어절 그대로는 못 찾을 때만, 앞은 명사(조사 붙어도 됨) · 뒤는 동사로 둘 다 찾아질 때만 나눕니다.
+  // (조성현이에요 → 조 + 성현이에요 처럼 이름을 자르지 않도록 뒤가 동사일 때만)
+  function splitGlued(eojeols, words, map) {
+    const inMap = (x) => map.has(x) || (SAME_MEANING[x] && map.has(SAME_MEANING[x]));
+    const isNoun = (x) => {
+      const m = matchWord(x, words);
+      if (m && m.entry.type === 'noun') return true;
+      // 한 글자 명사는 이 사이트 단어(집 · 물 …)나 같은 뜻 표(밥)만: 만지면 → 만 + 지면 처럼 자르지 않게
+      const bare = stripParticle(x);
+      if (bare.length < 2) return !!SAME_MEANING[bare];
+      return inMap(x) || inMap(bare);
+    };
+    const baseIn = (b) => map.has(b) || (b.length > 2 && b.endsWith('하다') && map.has(b.slice(0, -2)));
+    const isVerb = (x) => {
+      const m = matchWord(x, words);
+      // 명사 + 있다/없다(재미있었어요)는 따로 다루는 규칙이 있어 여기서 나누지 않습니다
+      if (m && (m.entry.word === '있다' || m.entry.word === '없다')) return false;
+      if (m && m.entry.type === 'verb' && m.rest) return true;
+      return verbBases(x).some(baseIn);
+    };
+    // 동사 조각은 기본형으로 넘깁니다: 보고 → 보다 (사전의 명사 '보고'와 헷갈리지 않게)
+    const verbForm = (x) => {
+      const m = matchWord(x, words);
+      if (m && m.entry.type === 'verb') return x;
+      return verbBases(x).find(baseIn) || x;
+    };
+    const found = (x) => !!matchWord(x, words) || inMap(x) || inMap(stripParticle(x)) || verbBases(x).some(baseIn);
+    const out = [];
+    for (const e of eojeols) {
+      // '가고싶어'처럼 붙은 '-고 싶다'는 먼저 뗍니다
+      const want = e.match(/^(.+고)(싶.*)$/);
+      const parts = want ? [want[1], want[2]] : [e];
+      const nextIsWant = (eojeols[eojeols.indexOf(e) + 1] || '').startsWith('싶');
+      for (const [n, x] of parts.entries()) {
+        const beforeWant = (want && n === 0) || (!want && nextIsWant && x.endsWith('고'));
+        if (x.startsWith('싶')) { out.push(x); continue; }
+        if (found(x)) { out.push(beforeWant ? verbForm(x) : x); continue; } // '-고 싶다' 앞은 동사(보고 → 보다)
+        // 앞(명사)을 짧은 것부터: 친구만나요 → 친구 + 만나요 (친구만 + 나요 가 아니라)
+        let cut = null;
+        for (let k = 1; k < x.length && !cut; k++) {
+          if (isNoun(x.slice(0, k)) && isVerb(x.slice(k))) cut = [x.slice(0, k), verbForm(x.slice(k))];
+        }
+        out.push(...(cut || [x]));
+      }
+    }
+    return out;
+  }
+
   function toSign(sentence, words, index) {
     const map = buildLookup(words, index);
     const tokens = [];
@@ -277,7 +326,7 @@
       return { gloss: word, entry, known: !!entry, sign: entry ? word : null, ...extra };
     };
 
-    const eojeols = joinSplit(splitWords(sentence), map);
+    const eojeols = splitGlued(joinSplit(splitWords(sentence), map), words, map);
     const byId = (id) => {
       for (const [n, names] of index || []) if (n === id) return { word: names.split(',')[0].trim(), sl: [id], aliases: names, indexed: true };
       return null;
