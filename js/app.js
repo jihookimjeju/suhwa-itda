@@ -34,7 +34,11 @@
   const photoUrl = (path) => `https://sldict.korean.go.kr/multimedia/multimedia_files/convert/${path}`;
 
   // 색인으로 찾은 표제어도 사전의 수형 사진 · 수형 설명(원문)을 보여 줍니다 (js/dict-detail.js)
-  const detailOf = (t) => (t.entry && t.entry.indexed && window.SonmalDictDetail && window.SonmalDictDetail[t.entry.sl[0]]) || null;
+  // 일상생활 수어를 먼저, 없는 말은 전문용어 수어에서 찾습니다 (앞의 것이 이깁니다). 표는 한 번만 만듭니다.
+  const ALL_INDEX = [...(window.SonmalDictIndex || []), ...(window.SonmalDictIndexSpe || [])];
+  const ALL_DETAIL = Object.assign({}, window.SonmalDictDetailSpe, window.SonmalDictDetail);
+  const isSpe = (t) => !!(window.SonmalDictDetailSpe && t.entry && t.entry.indexed && !(window.SonmalDictDetail || {})[t.entry.sl[0]] && window.SonmalDictDetailSpe[t.entry.sl[0]]);
+  const detailOf = (t) => (t.entry && t.entry.indexed && ALL_DETAIL[t.entry.sl[0]]) || null;
   const photosOf = (t) => {
     const d = detailOf(t);
     if (d) return d[0];
@@ -64,13 +68,14 @@
   }
 
   function motionHtml(t) {
-    const note = t.marker === 'neg' ? '<p class="marker">앞 동작을 부정해요. 고개를 저으며 함께 표현해요.</p>' : '';
+    const note = t.marker === 'neg' ? '<p class="marker">부정어예요. 한국어의 ‘안 · 못’ 대신 뜻에 맞는 부정어를 문장 끝에 두고, 고개를 좌우로 저으며 눈썹을 내려요.</p>' : '';
     // 대응표현으로 찾은 말(재미)은 어느 수어와 같은지 알려 줍니다
-    const same = t.entry && !t.entry.indexed && t.entry.word !== t.gloss ? `<p class="marker">‘${esc(t.entry.word)}’와 같은 수어예요.</p>` : '';
-    if (t.entry && t.entry.motion) return `${note}${same}<p class="motion">${esc(t.entry.motion)}</p>`;
-    const d = detailOf(t);
+    const same = t.entry && !t.entry.indexed && !t.via && t.entry.word !== t.gloss ? `<p class="marker">‘${esc(t.entry.word)}’와 같은 수어예요.</p>` : '';
     const via = t.via ? `<p class="marker">사전에 ‘${esc(t.gloss)}’ 표제어가 따로 없어, 같은 뜻(${esc(t.via)})의 수어를 보여 줘요.</p>` : '';
-    if (d && d[1]) return `${note}${via}<p class="motion">${esc(d[1])}</p>${d[2] ? `<p class="muted aka">결합정보: ${esc(d[2])}</p>` : ''}<p class="muted aka">수형 설명: 국립국어원 한국수어사전 원문 · 사전 대응표현: ${esc(t.entry.aliases)}</p>`;
+    if (t.entry && t.entry.motion) return `${note}${via}${same}<p class="motion">${esc(t.entry.motion)}</p>`;
+    const d = detailOf(t);
+    const spe = isSpe(t) ? '<p class="marker">국립국어원 한국수어사전 ‘전문용어 수어’에 있는 단어예요.</p>' : '';
+    if (d && d[1]) return `${note}${via}${spe}<p class="motion">${esc(d[1])}</p>${d[2] ? `<p class="muted aka">결합정보: ${esc(d[2])}</p>` : ''}<p class="muted aka">수형 설명: 국립국어원 한국수어사전 원문 · 사전 대응표현: ${esc(t.entry.aliases)}</p>`;
     if (t.entry && t.entry.indexed) return `${note}<p class="motion">국립국어원 한국수어사전에 있는 수어예요. 이 사이트에는 아직 동작 설명이 없어, 수형 사진 · 설명 · 영상은 아래 링크의 사전 화면에서 볼 수 있어요.</p><p class="muted aka">사전 대응표현: ${esc(t.entry.aliases)}</p>`;
     if (t.name) return `<p class="motion">이름이라 수어 단어 대신 <strong>지문자</strong>로 한 글자씩 표현해요. 순서대로 따라 해 보세요.</p>${spellHtml(t.spell)}`;
     return `${note}<p class="motion muted">이 사이트에 없는 단어예요. 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자로 표현해요.</p>`;
@@ -84,7 +89,7 @@
       box.innerHTML = '<p class="empty">한국어 문장을 입력해 주세요.</p>';
       return;
     }
-    const r = toSign(text, WORDS, window.SonmalDictIndex);
+    const r = toSign(text, WORDS, ALL_INDEX);
     if (!r.tokens.length) {
       box.innerHTML = '<p class="empty">바꿀 수 있는 단어를 찾지 못했어요. 다른 문장으로 해 볼까요?</p>';
       return;
@@ -131,7 +136,7 @@
       return;
     }
     const { buildExportHtml, fileName } = window.SonmalExport;
-    const html = buildExportHtml(last.text, last.r, new Date().toLocaleString('ko-KR'), window.SonmalDictDetail);
+    const html = buildExportHtml(last.text, last.r, new Date().toLocaleString('ko-KR'), ALL_DETAIL);
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;

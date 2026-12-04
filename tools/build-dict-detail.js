@@ -1,10 +1,14 @@
 // 색인(js/dict-index.js)의 표제어마다 사전 화면에서 수형 사진 경로 · 수형 설명 · 결합정보 · 이용 조건을 모아
 // js/dict-detail.js 를 만듭니다. 사진은 경로만 적고(원본 주소로 걸기), 설명은 바꾸지 않고 원문 그대로 둡니다.
 // '저작자표시-비영리-변경금지'처럼 비영리로 쓸 수 있는 표제어만 담고, 아닌 것은 링크로만 연결합니다.
-// 실행: node tools/build-dict-detail.js   (사전 서버에 부담을 주지 않도록 두 개씩 쉬어 가며 받습니다)
+// 실행: node tools/build-dict-detail.js       → js/dict-index.js 의 표제어 → js/dict-detail.js
+//       node tools/build-dict-detail.js SPE   → js/dict-index-spe.js 의 표제어 → js/dict-detail-spe.js
+// (사전 서버에 부담을 주지 않도록 두 개씩 쉬어 가며 받습니다)
 const fs = require('fs');
 const path = require('path');
-const INDEX = require('../js/dict-index.js');
+const CAT = process.argv[2] || 'CTE';
+const SUFFIX = CAT === 'CTE' ? '' : '-' + CAT.toLowerCase();
+const GLOBAL = 'SonmalDictDetail' + (CAT === 'CTE' ? '' : CAT[0] + CAT.slice(1).toLowerCase());
 
 const URL = (id) => `https://sldict.korean.go.kr/front/sign/signContentsView.do?origin_no=${id}&top_category=CTE`;
 const OK_LICENSE = ['저작자표시', '저작자표시-비영리', '저작자표시-변경금지', '저작자표시-비영리-변경금지'];
@@ -39,6 +43,7 @@ async function main() {
   const out = {};
   const missed = [];
   let skip = 0;
+  const INDEX = require(`../js/dict-index${SUFFIX}.js`);
   const ids = INDEX.map(([id]) => id);
   for (let i = 0; i < ids.length; i += 2) {
     const pair = ids.slice(i, i + 2);
@@ -55,14 +60,14 @@ async function main() {
   const today = new Date().toISOString().slice(0, 10);
   const text = `// 국립국어원 한국수어사전 표제어별 [수형 사진 경로들, 수형 설명(원문), 결합정보] (${Object.keys(out).length}개, ${today} 수집)
 // 출처: 국립국어원 한국수어사전. 비영리로 쓸 수 있는 표제어(${OK_LICENSE.join(' / ')})만 담았고, 사진 · 설명은 바꾸지 않고 그대로 씁니다.
-// tools/build-dict-detail.js 로 다시 만들 수 있습니다.
+// tools/build-dict-detail.js ${CAT} 로 다시 만들 수 있습니다.
 (function (root) {
   const DETAIL = ${JSON.stringify(out)};
   if (typeof module !== 'undefined' && module.exports) module.exports = DETAIL;
-  else root.SonmalDictDetail = DETAIL;
+  else root.${GLOBAL} = DETAIL;
 })(typeof window !== 'undefined' ? window : globalThis);
 `;
-  fs.writeFileSync(path.join(__dirname, '..', 'js', 'dict-detail.js'), text);
+  fs.writeFileSync(path.join(__dirname, '..', 'js', `dict-detail${SUFFIX}.js`), text);
   console.log('저장', Object.keys(out).length, '개 · 조건 달라 뺀 것', skip, '· 못 받은 것', missed.length, missed.join(','));
 }
 

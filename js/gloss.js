@@ -28,7 +28,7 @@
     '어', '아', '어요', '아요', '어서', '아서', '어도', '아도', '었어', '았어', '었어요', '았어요', '었다', '았다', '었고', '았고',
     '었습니다', '았습니다', '습니다', '습니까', '세요', '셔요', '셨어요', '셨다', '십니다', '십니까', '시고', '려고', '러', '겠다',
     '겠어요', '겠습니다', '군요', '구나', '다가', '던', '도', '잖아', '잖아요', '어라', '아라', '으세요', '으면', '으니까', '으러', '은데',
-    '어야', '아야', '었는데', '았는데',
+    '어야', '아야', '었는데', '았는데', '에요', '라고', '라서', '었어요',
     // ㅂ 불규칙: 반가 + 워요, 고마 + 워요
     '워', '워요', '워서', '웠어', '웠어요', '웠다', '웠습니다', '운', '울',
     // 도와 + 주다: 도와주셔서 · 도와줘요
@@ -45,6 +45,7 @@
   const STANDALONE = new Set(['가', '와', '아파', '몰라', '배워', '도와', '원해', '바래', '아니', '아뇨', '고마']);
   function verbRestOk(stem, rest, word) {
     if (VERB_REST.has(rest)) return true;
+    if (rest === '야') return stem === '아니'; // 아니야 (오야 · 가야는 다른 말)
     if (HA_REST.has(rest)) return word.endsWith('하다') || word === '사랑';
     return AFTER_RIEUL.has(rest) && finalOf(stem[stem.length - 1]) === 8; // ㄹ 받침
   }
@@ -76,7 +77,7 @@
 
   function isQuestion(sentence) {
     const s = String(sentence || '').trim();
-    return s.endsWith('?') || /(니|까|나요|가요|래)\s*$/.test(s);
+    return s.endsWith('?') || /(니|까|나요|래)\s*$/.test(s); // '가요'는 가져가요 · 가요처럼 평서문에도 많아 뺍니다
   }
 
   // ---- 한글 글자 나누기 (받침 확인 · 바꾸기) ----
@@ -92,7 +93,7 @@
 
   const HA_ENDINGS = ['했었어요', '했습니다', '했어요', '했어', '했다', '했고', '합니다', '해요', '해서', '하고', '하는', '해'];
   const VERB_ENDINGS = ['었었어요', '었습니다', '았습니다', '였습니다', '었어요', '았어요', '였어요', '습니다', '었어', '았어', '였어',
-    '었다', '았다', '었고', '았고', '어요', '아요', '여요', '네요', '는데', '지만', '어서', '아서', '지요', '고요', '죠', '고', '어', '아', '요', '다'];
+    '었다', '았다', '었고', '았고', '어요', '아요', '여요', '네요', '는데', '지만', '어서', '아서', '지요', '고요', '죠', '으면', '면', '고', '어', '아', '요', '다'];
 
   // 활용된 말 → 기본형 후보들 (먹었어요 → 먹다, 갔어요 → 가다, 봤어요 → 보다, 갑니다 → 가다)
   function endingBases(eojeol) {
@@ -134,6 +135,8 @@
     if (v === 0 || v === 4) out.push(head + withVowel(tail, 18) + '다', core + '다'); // ㅏ · ㅓ → ㅡ, 가 → 가다
     if (v === 9) out.push(head + withVowel(tail, 8) + '다'); // 봐 → 보다
     if (v === 14) out.push(head + withVowel(tail, 13) + '다'); // 줘 → 주다
+    if (v === 6) out.push(head + withVowel(tail, 20) + '다'); // 마셔 → 마시다
+    if (v === 10) out.push(head + withVowel(tail, 11) + '다'); // 돼 → 되다
     return out;
   }
 
@@ -167,8 +170,8 @@
     return map;
   }
 
-  // 사전에 표제어가 없지만 같은 뜻의 표제어가 있는 말 (사전 대응표현에서 확인: 10420 '처음, 시작, 우선, 초')
-  const SAME_MEANING = { '먼저': '우선' };
+  // 사전에 표제어가 없지만 같은 뜻의 표제어가 있는 말 (사전 대응표현에서 확인: 10420 '처음, 시작, 우선, 초', 10419 '먹다, 식사')
+  const SAME_MEANING = { '먼저': '우선', '밥': '식사' };
 
   // 이 사이트 단어 줄기로 못 찾은 어절을 기본형 · 대응표현 · 색인으로 다시 찾습니다
   function lookupEojeol(eojeol, map) {
@@ -239,6 +242,28 @@
     return word.length === 3 && SURNAMES.includes(word[0]);
   }
 
+  // 부정어: 한국어의 '안 · 못'은 수어에 따로 없고, 부정의 종류에 맞는 부정어를 문장 끝에 둡니다.
+  // 근거: 김만영 외 『한국수어학』(2018) 6장 · 표3 (의지 → 안하다, 능력 → 못하다 · 할수없다, 경험 → ~적없다,
+  // 완료 → 아직, 금지 → 말다 · 금지). 사진 · 설명은 그 뜻의 사전 표제어(번호)로 잇습니다.
+  const NEG = {
+    '아니다': { word: '아니다' },
+    '안하다': { id: 24036, via: '아니다 · 않다' },
+    '못하다': { id: 10440 },
+    '할수없다': { id: 10440, via: '못하다 · 할 수 없다' },
+    '~적없다': { word: '없다', via: '없다' },
+    '아직': { id: 3573 },
+    '말다': { id: 11901 },
+    '금지': { id: 11901 },
+  };
+  // 적 · 수 앞의 꾸밈꼴을 기본형으로: 간 → 가다, 먹은 → 먹다, 갈 → 가다, 먹을 → 먹다
+  function adnominalBase(e) {
+    if (e.length > 1 && (e.endsWith('은') || e.endsWith('을'))) return e.slice(0, -1) + '다';
+    const last = e[e.length - 1];
+    const f = finalOf(last);
+    if (f === 4 || f === 8) return e.slice(0, -1) + withFinal(last, 0) + '다';
+    return e;
+  }
+
   function toSign(sentence, words, index) {
     const map = buildLookup(words, index);
     const tokens = [];
@@ -250,24 +275,24 @@
     };
 
     const eojeols = joinSplit(splitWords(sentence), map);
-    for (const [i, eojeol] of eojeols.entries()) {
-      // 문장 맨 앞의 '네 · 예'는 대답(그래요)입니다. '너'의 '네'와 헷갈리지 않게 먼저 봅니다
-      if (i === 0 && (eojeol === '네' || eojeol === '예')) {
-        const yes = map.get('끄덕이다');
-        tokens.push(yes ? { gloss: '예', entry: yes, known: true, sign: yes.indexed ? null : yes.word } : { gloss: '예', entry: null, known: false });
-        continue;
-      }
-      if (eojeol === '안' || eojeol === '못') { negation = eojeol === '못' ? '못하다' : '아니다'; continue; }
-      if (eojeol.startsWith('않')) { negation = negation || '아니다'; continue; }
-      if (eojeol.startsWith('싶')) { tokens.push(known('원하다')); continue; }
-
+    const byId = (id) => {
+      for (const [n, names] of index || []) if (n === id) return { word: names.split(',')[0].trim(), sl: [id], aliases: names, indexed: true };
+      return null;
+    };
+    const negToken = (g) => {
+      const d = NEG[g] || {};
+      const entry = d.word ? words.find((w) => w.word === d.word) || null : byId(d.id);
+      return { gloss: g, entry, known: !!entry, sign: entry && !entry.indexed ? entry.word : null, marker: 'neg', via: d.via };
+    };
+    // 어절 하나를 단어로: 이 사이트 단어 줄기 → 사전 색인
+    const addWord = (eojeol, i) => {
       let m = matchWord(eojeol, words);
       // 어절 전체가 사전 표제어(제의 · 가지 · 오리 …)이면 줄기를 억지로 맞추지 않고 사전 단어를 씁니다
       if (m && map.has(eojeol) && (m.rest ? m.entry.type === 'noun' || WEAK_REST.has(m.rest)
         : m.entry.type === 'verb' && !STANDALONE.has(m.stem) && m.stem !== m.entry.word)) m = null;
       if (m) {
         tokens.push({ gloss: m.entry.word, entry: m.entry, known: true, cat: m.entry.cat, type: m.entry.type, sign: m.entry.word });
-        continue;
+        return;
       }
       for (const p of lookupEojeol(eojeol, map)) {
         // 대응표현으로 찾으면 글로스는 그 말(재미)로, 동작 · 사진은 같은 수어(반갑다)의 것을 씁니다
@@ -278,23 +303,58 @@
             ? { gloss: p.base, entry: null, known: false, name: true, spell: fingerspell(p.base) }
             : { gloss: p.base, entry: null, known: false });
       }
+    };
+
+    let conditional = false;
+    for (let i = 0; i < eojeols.length; i++) {
+      const eojeol = eojeols[i];
+      const next = eojeols[i + 1] || '';
+      const next2 = eojeols[i + 2] || '';
+      // 문장 맨 앞의 '네 · 예'는 대답(그래요)입니다. '너'의 '네'와 헷갈리지 않게 먼저 봅니다
+      if (i === 0 && (eojeol === '네' || eojeol === '예')) {
+        const yes = map.get('끄덕이다');
+        tokens.push(yes ? { gloss: '예', entry: yes, known: true, sign: yes.indexed ? null : yes.word } : { gloss: '예', entry: null, known: false });
+        continue;
+      }
+      // 경험 부정: 간 적 없어요 → 가다 ~적없다
+      if (/^적(이|은|도)?$/.test(next) && next2.startsWith('없')) { addWord(adnominalBase(eojeol), i); negation = '~적없다'; i += 2; continue; }
+      // 능력 부정: 갈 수 없어요 → 가다 할수없다
+      if (/^수(가|는|도)?$/.test(next) && next2.startsWith('없')) { addWord(adnominalBase(eojeol), i); negation = '할수없다'; i += 2; continue; }
+      // 금지: 만지지 마세요 → 만지다 말다
+      if (eojeol.length > 1 && eojeol.endsWith('지') && /^(마|말)/.test(next)) { addWord(eojeol.slice(0, -1) + '다', i); negation = '말다'; i += 1; continue; }
+      // 금지: 만지면 안 돼요 → 만지다 금지
+      if (eojeol.endsWith('면') && next === '안' && /^(돼|된|됩|되)/.test(next2)) { addWord(eojeol, i); negation = '금지'; i += 2; continue; }
+      if (eojeol === '못') { negation = '못하다'; continue; }
+      if (eojeol === '안') { negation = negation || '안하다'; continue; }
+      if (eojeol.startsWith('않')) { negation = negation || '안하다'; continue; }
+      if (eojeol.startsWith('싶')) { tokens.push(known('원하다')); continue; }
+      if (eojeol.length > 1 && eojeol.endsWith('면')) conditional = true;
+      addWord(eojeol, i);
     }
 
+    // 완료 부정: 아직 안 봤어요 → 영화 보다 아직 (아직이 부정어 자리로 갑니다)
+    const stillAt = tokens.findIndex((t) => t.gloss === '아직');
+    if (negation === '안하다' && stillAt >= 0) { tokens.splice(stillAt, 1); negation = '아직'; }
+
+    // 때를 나타내는 말은 맨 앞(시제는 동사가 아니라 때 말로 나타냅니다).
+    // 의문사 자리는 문장 앞 · 가운데 · 끝 모두 쓰여 정해진 규칙이 없어, 한국어 문장의 자리를 그대로 둡니다.
     const time = tokens.filter((t) => t.cat === 'time');
     const wh = tokens.filter((t) => t.cat === 'wh');
-    const middle = tokens.filter((t) => t.cat !== 'time' && t.cat !== 'wh');
-    if (negation) middle.push(known(negation, { marker: 'neg' }));
-    const ordered = [...time, ...middle, ...wh];
+    const rest = tokens.filter((t) => t.cat !== 'time');
+    if (negation) rest.push(negToken(negation));
+    const ordered = [...time, ...rest];
 
+    // 표정 · 고개(비수지)는 단어와 함께 나타나는 문법입니다 (『한국수어학』 비수지 표지)
     const question = isQuestion(sentence) || wh.length > 0;
     const face = [];
-    if (wh.length) face.push('의문사 질문: 눈썹을 모으고 고개를 살짝 앞으로 내밀며 묻는 표정을 짓습니다.');
-    else if (question) face.push('예/아니오 질문: 눈썹을 올리고 마지막 동작에서 잠깐 멈추며 상대를 바라봅니다.');
-    if (negation) face.push('부정: 고개를 좌우로 가볍게 저으며 표현합니다.');
+    if (wh.length) face.push('의문사 질문: 묻는 표정으로 상대를 바라보며, 의문사에서 눈썹과 고개로 질문임을 드러냅니다.');
+    else if (question) face.push('예/아니오 질문(q): 눈썹을 올리고 눈을 크게 뜬 채 상대를 바라보며, 머리나 어깨를 살짝 앞으로 내밉니다. 질문 단어를 따로 넣지 않습니다.');
+    if (conditional) face.push('조건(-면): 조건 부분에서 시선을 아래로 하고 눈썹을 올리며 턱을 당기고, 고개를 끄덕인 뒤 뒷말로 넘어갑니다.');
+    if (negation) face.push('부정(neg): 부정어와 함께 고개를 좌우로 젓고 눈썹을 내립니다.');
 
     const notes = [];
-    if (time.length) notes.push('때를 나타내는 말을 맨 앞으로 옮겼어요.');
-    if (wh.length) notes.push('의문사(무엇 · 어디 …)를 문장 맨 뒤로 옮겼어요.');
+    if (time.length) notes.push('때를 나타내는 말을 맨 앞으로 옮겼어요. 수어는 동사 모양이 아니라 때 말로 시제를 나타내요.');
+    if (negation) notes.push(`부정은 ‘안 · 못’ 같은 말 대신, 뜻에 맞는 부정어(${negation})를 문장 끝에 둬요.`);
     if (tokens.some((t) => t.name)) notes.push('이름은 수어 단어가 없어 지문자(손가락 글자)로 자모를 한 글자씩 표현해요.');
     if (tokens.some((t) => !t.known && !t.name)) notes.push('사전에 없는 단어는 국립국어원 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자(손가락 글자)로 한 글자씩 표현해요.');
 
