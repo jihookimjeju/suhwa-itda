@@ -73,3 +73,15 @@ test('사전에서 모은 수형 사진 · 설명 파서', () => {
     + '<dt class="x">수형 설명</dt><dd>두 주먹의 2지를 편다.</dd><br/><dt class="x">결합정보</dt><dd>[남성/위]</dd></dl><span class="copy">[저작자표시-비영리-변경금지] ...</span>';
   assert.deepStrictEqual(parse(html), { lic: '저작자표시-비영리-변경금지', imgs: ['20151121/213686/IMG000204379_700X466.jpg'], desc: '두 주먹의 2지를 편다.', combo: '[남성/위]' });
 });
+
+test('먼저 갈게 → 먼저 · 가다 (먼즈다 아님), 같이 가 · 나중에 봐 · 빨리 와', () => {
+  const REAL = require('../js/dict-index.js');
+  const g = (s) => toSign(s, WORDS, REAL).tokens.map((t) => t.gloss);
+  assert.deepStrictEqual(g('먼저 갈게'), ['먼저', '가다']);
+  assert.strictEqual(toSign('먼저 갈게', WORDS, REAL).tokens[0].entry.sl[0], 10420);
+  assert.deepStrictEqual(g('같이 가'), ['같이', '가다']);
+  assert.deepStrictEqual(g('나중에 봐'), ['나중', '보다']);
+  assert.deepStrictEqual(g('빨리 와'), ['빨리', '오다']);
+  // 못 찾은 말은 지어낸 기본형 대신 원래 말 그대로
+  assert.deepStrictEqual(glosses('먼저'), ['먼저']);
+});

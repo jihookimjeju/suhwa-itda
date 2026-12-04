@@ -47,7 +47,7 @@ a{color:#2563eb}footer{border-top:1px solid #e5e7eb;margin-top:32px;padding-top:
 <p>한국수어 단어 순서</p><p class="order">${order}</p>
 ${lines ? `<ul>${lines}</ul>` : ''}
 ${result.tokens.map((t, i) => wordHtml(t, i, detail)).join('\n')}
-<footer>자동으로 만든 참고용 순서이며 실제 통역을 대신하지 않습니다. 동작 설명은 국립국어원 한국수어사전의 수형 설명과 같은 동작이 되도록 쓴 문장입니다.<br>
+<footer>아직 완벽하지 않은 참고용 순서이며, 수어 어순이나 단어 · 문장이 잘못됐을 수도 있습니다. 실제 통역을 대신하지 않습니다. 동작 설명은 국립국어원 한국수어사전의 수형 설명과 같은 동작이 되도록 쓴 문장입니다.<br>
 출처: 국립국어원 한국수어사전 (CC BY-NC-ND 2.0 KR · 비영리 · 변경 금지). 비영리 학습용으로만 사용해 주세요.</footer>
 </body></html>`;
   }

@@ -64,7 +64,7 @@
     '었다', '았다', '었고', '았고', '어요', '아요', '여요', '네요', '는데', '지만', '어서', '아서', '지요', '고요', '죠', '고', '어', '아', '요', '다'];
 
   // 활용된 말 → 기본형 후보들 (먹었어요 → 먹다, 갔어요 → 가다, 봤어요 → 보다, 갑니다 → 가다)
-  function verbBases(eojeol) {
+  function endingBases(eojeol) {
     const out = [];
     for (const e of HA_ENDINGS) {
       if (eojeol.length > e.length && eojeol.endsWith(e)) { out.push(eojeol.slice(0, -e.length) + '하다'); break; }
@@ -87,14 +87,27 @@
       const last = eojeol[eojeol.length - 3];
       if (isHangul(last) && finalOf(last) === F_B) out.push(eojeol.slice(0, -3) + withFinal(last, 0) + '다');
     }
-    // 어미가 줄기에 녹아든 말: 배고파 → 배고프다, 바빠요 → 바쁘다, 예뻐 → 예쁘다 (ㅡ 탈락), 가 → 가다
+    return [...new Set(out)];
+  }
+
+  // 어미가 줄기에 녹아든 말: 배고파 → 배고프다(ㅡ 탈락), 봐 → 보다, 해 → 하다.
+  // 먼저 · 아마처럼 동사가 아닌 말도 같은 모양이라, 사전에서 찾을 때만 쓰고 못 찾으면 원래 말을 그대로 둡니다.
+  function fusedBases(eojeol) {
+    const out = [];
     const core = eojeol.endsWith('요') && eojeol.length > 1 ? eojeol.slice(0, -1) : eojeol;
     const tail = core[core.length - 1];
-    if (tail && isHangul(tail) && finalOf(tail) === 0 && (vowelOf(tail) === 0 || vowelOf(tail) === 4)) {
-      out.push(core.slice(0, -1) + withVowel(tail, 18) + '다'); // ㅏ · ㅓ → ㅡ
-      out.push(core + '다');
-    }
-    return [...new Set(out)];
+    if (!tail || !isHangul(tail) || finalOf(tail) !== 0) return out;
+    const head = core.slice(0, -1);
+    const v = vowelOf(tail);
+    if (tail === '해') out.push(head + '하다');
+    if (v === 0 || v === 4) out.push(head + withVowel(tail, 18) + '다', core + '다'); // ㅏ · ㅓ → ㅡ, 가 → 가다
+    if (v === 9) out.push(head + withVowel(tail, 8) + '다'); // 봐 → 보다
+    if (v === 14) out.push(head + withVowel(tail, 13) + '다'); // 줘 → 주다
+    return out;
+  }
+
+  function verbBases(eojeol) {
+    return [...new Set([...endingBases(eojeol), ...fusedBases(eojeol)])];
   }
 
   // 사전 대응표현을 찾기 쉽게 다듬습니다: "(동물)사자" → 사자, "부인(하다)" → 부인 · 부인하다, "-애"는 뺍니다
@@ -123,11 +136,17 @@
     return map;
   }
 
+  // 사전에 표제어가 없지만 같은 뜻의 표제어가 있는 말 (사전 대응표현에서 확인: 10420 '처음, 시작, 우선, 초')
+  const SAME_MEANING = { '먼저': '우선' };
+
   // 이 사이트 단어 줄기로 못 찾은 어절을 기본형 · 대응표현 · 색인으로 다시 찾습니다
   function lookupEojeol(eojeol, map) {
     const noun = stripParticle(eojeol);
     const bases = verbBases(eojeol);
-    for (const c of [eojeol, noun, ...bases]) if (map.has(c)) return [{ base: c, entry: map.get(c) }];
+    for (const c of [eojeol, noun, ...bases]) {
+      if (map.has(c)) return [{ base: c, entry: map.get(c) }];
+      if (SAME_MEANING[c] && map.has(SAME_MEANING[c])) return [{ base: c, entry: map.get(SAME_MEANING[c]), via: SAME_MEANING[c] }];
+    }
     // 명사 + 있다/없다: 재미있었어요 → 재미, 재미없어요 → 재미 + 없다
     for (const b of bases) {
       const m = b.match(/^(.+?)(있|없)다$/);
@@ -140,7 +159,8 @@
     // 끝내 못 찾으면: 조사가 붙은 명사(영화를 · 친구예요)는 조사만 떼고, 동사처럼 끝나면 기본형으로 보여 줍니다
     const suffix = eojeol.slice(noun.length);
     const nounLike = noun !== eojeol && !['요', '야', '니', '이니', '야?'].includes(suffix);
-    return [{ base: nounLike || !bases.length ? noun : bases[0], entry: null }];
+    const ending = endingBases(eojeol);
+    return [{ base: nounLike || !ending.length ? noun : ending[0], entry: null }];
   }
 
   // 띄어쓰기를 수어 단어 단위로 맞춥니다.
@@ -151,7 +171,8 @@
     for (let i = 0; i < eojeols.length; i++) {
       const next = eojeols[i + 1];
       const joined = next ? eojeols[i] + next : '';
-      if (joined && map.has(stripParticle(joined))) { out.push(joined); i++; continue; }
+      // 뒤 어절이 조사처럼만 붙는 경우(같이 + 가)는 붙이지 않습니다
+      if (joined && stripParticle(joined).length > eojeols[i].length && map.has(stripParticle(joined))) { out.push(joined); i++; continue; }
       const m = eojeols[i].match(/^(.+?)(동안.*)$/);
       if (m) out.push(m[1], m[2]);
       else out.push(eojeols[i]);
@@ -216,7 +237,7 @@
         // 대응표현으로 찾으면 글로스는 그 말(재미)로, 동작 · 사진은 같은 수어(반갑다)의 것을 씁니다
         const e = p.entry;
         tokens.push(e
-          ? { gloss: p.base, entry: e, known: true, cat: e.cat, sign: e.indexed ? null : e.word }
+          ? { gloss: p.base, entry: e, known: true, cat: e.cat, sign: e.indexed ? null : e.word, via: p.via }
           : looksLikeName(p.base, eojeols[i - 1], eojeols[i + 1])
             ? { gloss: p.base, entry: null, known: false, name: true, spell: fingerspell(p.base) }
             : { gloss: p.base, entry: null, known: false });

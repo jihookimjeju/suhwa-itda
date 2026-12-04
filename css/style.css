@@ -108,6 +108,7 @@ main, .top, .foot { max-width: 1120px; margin: 0 auto; padding-left: 24px; paddi
 .muted { color: var(--sub); }
 .dict { color: var(--accent); font-size: 15px; font-weight: 700; text-decoration: none; }
 .dict:hover { text-decoration: underline; }
+.caution { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r-md); background: var(--warn); font-size: 13px; color: #92400e; }
 .disclaimer { background: var(--warn); border-radius: var(--r-md); padding: 12px 16px; font-size: 14px; margin: 0; }
 .empty { margin: 0; text-align: center; color: var(--sub); }
 

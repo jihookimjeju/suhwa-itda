@@ -5,6 +5,8 @@
   // 사전 통합검색 주소에 단어를 넣으면 그 단어의 영상 목록이 바로 뜹니다 (브라우저에서 확인함)
   const dictUrl = (word) => `https://sldict.korean.go.kr/front/search/searchAllList.do?searchKeyword=${encodeURIComponent(word)}`;
 
+  // 규칙으로 자동으로 만든 결과라 틀릴 수 있다는 점을 결과마다 알립니다
+  const CAUTION = '아직 완벽하지 않은 참고용 순서예요. 수어 어순이나 단어 · 문장이 잘못됐을 수도 있어요.';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -67,7 +69,8 @@
     const same = t.entry && !t.entry.indexed && t.entry.word !== t.gloss ? `<p class="marker">‘${esc(t.entry.word)}’와 같은 수어예요.</p>` : '';
     if (t.entry && t.entry.motion) return `${note}${same}<p class="motion">${esc(t.entry.motion)}</p>`;
     const d = detailOf(t);
-    if (d && d[1]) return `${note}<p class="motion">${esc(d[1])}</p>${d[2] ? `<p class="muted aka">결합정보: ${esc(d[2])}</p>` : ''}<p class="muted aka">수형 설명: 국립국어원 한국수어사전 원문 · 사전 대응표현: ${esc(t.entry.aliases)}</p>`;
+    const via = t.via ? `<p class="marker">사전에 ‘${esc(t.gloss)}’ 표제어가 따로 없어, 같은 뜻(${esc(t.via)})의 수어를 보여 줘요.</p>` : '';
+    if (d && d[1]) return `${note}${via}<p class="motion">${esc(d[1])}</p>${d[2] ? `<p class="muted aka">결합정보: ${esc(d[2])}</p>` : ''}<p class="muted aka">수형 설명: 국립국어원 한국수어사전 원문 · 사전 대응표현: ${esc(t.entry.aliases)}</p>`;
     if (t.entry && t.entry.indexed) return `${note}<p class="motion">국립국어원 한국수어사전에 있는 수어예요. 이 사이트에는 아직 동작 설명이 없어, 수형 사진 · 설명 · 영상은 아래 링크의 사전 화면에서 볼 수 있어요.</p><p class="muted aka">사전 대응표현: ${esc(t.entry.aliases)}</p>`;
     if (t.name) return `<p class="motion">이름이라 수어 단어 대신 <strong>지문자</strong>로 한 글자씩 표현해요. 순서대로 따라 해 보세요.</p>${spellHtml(t.spell)}`;
     return `${note}<p class="motion muted">이 사이트에 없는 단어예요. 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자로 표현해요.</p>`;
@@ -103,13 +106,14 @@
         </div>
         <hr>
         <p class="panel-title">☰ 한국수어(KSL) 단어 순서 <span>(누르면 그 단어의 수형 사진과 설명을 보여 줍니다)</span></p>
+        <p class="caution">⚠ ${esc(CAUTION)}</p>
         <div class="seq">${seq}</div>
         ${notes || face ? `<div class="info">${notes}${face}</div>` : ''}
       </div>
       <div class="panel">
         <article id="detail" class="detail"></article>
       </div>
-      <p class="disclaimer">자동으로 만든 참고용 순서예요. 실제 수어는 상황과 지역에 따라 달라질 수 있어요.</p>`;
+      <p class="disclaimer">${esc(CAUTION)} 실제 수어는 상황 · 지역 · 사람에 따라 달라지니, 농인이나 수어 통역사에게 확인해 보세요.</p>`;
     last = { text, r };
     bindResult(r);
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
