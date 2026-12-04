@@ -41,8 +41,7 @@
   }
 
   function motionHtml(t) {
-    const note = t.marker === 'past' ? '<p class="marker">지난 일을 마쳤다는 뜻으로 동사 뒤에 붙여요.</p>'
-      : t.marker === 'neg' ? '<p class="marker">앞 동작을 부정해요. 고개를 저으며 함께 표현해요.</p>' : '';
+    const note = t.marker === 'neg' ? '<p class="marker">앞 동작을 부정해요. 고개를 저으며 함께 표현해요.</p>' : '';
     if (t.entry && t.entry.motion) return `${note}<p class="motion">${esc(t.entry.motion)}</p>`;
     return `${note}<p class="motion muted">이 사이트에 없는 단어예요. 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자로 표현해요.</p>`;
   }

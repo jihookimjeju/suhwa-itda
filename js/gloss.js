@@ -1,22 +1,15 @@
 // 한국어 문장 → 수어 문장 순서(글로스) 만들기. 화면 없이 테스트하려고 순수 함수로만 둡니다.
 // 실제 수어 통역을 대신할 수 없는 '기본 규칙' 안내입니다:
 //  1) 조사 · 어미는 손으로 옮기지 않는다  2) 때를 나타내는 말은 맨 앞에
-//  3) 무엇 · 어디 같은 의문사는 맨 뒤에  4) 과거는 '끝', 부정은 '아니다/못하다'를 동사 뒤에
+//  3) 무엇 · 어디 같은 의문사는 맨 뒤에  4) 부정은 '아니다/못하다'를 동사 뒤에
 //  5) 질문 · 부정은 표정(비수지 신호)으로도 나타낸다
+// 과거 · 미래는 따로 손짓을 붙이지 않습니다. 한국수어는 어제 · 오늘 같은 때 말과 문맥으로 시제를 나타내기 때문입니다.
+// (예전에 과거형 뒤에 '끝'을 자동으로 붙였는데, '오늘 치킨 먹었어요 → 오늘 치킨 먹다'처럼 붙이지 않는 것이 맞아 뺐습니다)
 (function (root) {
   const PARTICLES = ['', '은', '는', '이', '가', '을', '를', '에', '에서', '에게', '한테', '께', '으로', '로', '와', '과',
     '도', '만', '의', '랑', '이랑', '하고', '부터', '까지', '요', '이에요', '예요', '에요', '입니다', '이야', '야',
     '이요', '인가요', '일까요', '니', '이니', '야?'];
   const STRIP_ORDER = PARTICLES.filter(Boolean).sort((a, b) => b.length - a.length);
-
-  // 받침이 ㅆ 인 글자가 있으면 과거로 봅니다 (먹었, 갔, 했 …)
-  function hasPastMark(text) {
-    for (const ch of text) {
-      const code = ch.charCodeAt(0) - 0xac00;
-      if (code >= 0 && code < 11172 && code % 28 === 20) return true;
-    }
-    return false;
-  }
 
   function splitWords(sentence) {
     return String(sentence || '')
@@ -55,8 +48,7 @@
   function toSign(sentence, words) {
     const tokens = [];
     let negation = null;
-    let past = false;
-    // 문법 규칙이 붙이는 말(끝 · 아니다 · 원하다)도 사전 표제어와 이어 줍니다
+    // 문법 규칙이 붙이는 말(아니다 · 원하다)도 사전 표제어와 이어 줍니다
     const known = (word, extra) => {
       const entry = words.find((w) => w.word === word) || null;
       return { gloss: word, entry, known: !!entry, ...extra };
@@ -64,18 +56,13 @@
 
     for (const eojeol of splitWords(sentence)) {
       if (eojeol === '안' || eojeol === '못') { negation = eojeol === '못' ? '못하다' : '아니다'; continue; }
-      if (eojeol.startsWith('않')) { negation = negation || '아니다'; if (hasPastMark(eojeol)) past = true; continue; }
-      if (eojeol.startsWith('싶')) { if (hasPastMark(eojeol.slice(1))) past = true; tokens.push(known('원하다')); continue; }
+      if (eojeol.startsWith('않')) { negation = negation || '아니다'; continue; }
+      if (eojeol.startsWith('싶')) { tokens.push(known('원하다')); continue; }
 
       const m = matchWord(eojeol, words);
       if (m) {
-        // '있다'처럼 줄기 자체에 ㅆ 받침이 있는 말은 과거가 아니므로, 기본 줄기와 비교합니다
-        const stemIsPast = hasPastMark(m.stem) && !hasPastMark(m.entry.stems[0]);
-        if (m.entry.type === 'verb' && (stemIsPast || hasPastMark(m.rest))) past = true;
         tokens.push({ gloss: m.entry.word, entry: m.entry, known: true, cat: m.entry.cat, type: m.entry.type });
       } else {
-        // 과거 표시는 동사 끝에만 붙어서 사전에 없는 말도 받침으로 확인합니다
-        if (hasPastMark(eojeol)) past = true;
         tokens.push({ gloss: stripParticle(eojeol), entry: null, known: false });
       }
     }
@@ -83,7 +70,6 @@
     const time = tokens.filter((t) => t.cat === 'time');
     const wh = tokens.filter((t) => t.cat === 'wh');
     const middle = tokens.filter((t) => t.cat !== 'time' && t.cat !== 'wh');
-    if (past) middle.push(known('끝', { marker: 'past' }));
     if (negation) middle.push(known(negation, { marker: 'neg' }));
     const ordered = [...time, ...middle, ...wh];
 
@@ -96,7 +82,6 @@
     const notes = [];
     if (time.length) notes.push('때를 나타내는 말을 맨 앞으로 옮겼어요.');
     if (wh.length) notes.push('의문사(무엇 · 어디 …)를 문장 맨 뒤로 옮겼어요.');
-    if (past) notes.push('지난 일이라서 동사 뒤에 ‘끝(완료)’을 붙였어요.');
     if (tokens.some((t) => !t.known)) notes.push('사전에 없는 단어는 국립국어원 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자(손가락 글자)로 한 글자씩 표현해요.');
 
     return { tokens: ordered, question, face, notes };
@@ -110,7 +95,7 @@
     return g.length > 2 && g.endsWith('하다') ? g.slice(0, -2) : g;
   }
 
-  const api = { toSign, dictKeyword, matchWord, splitWords, hasPastMark, isQuestion, stripParticle };
+  const api = { toSign, dictKeyword, matchWord, splitWords, isQuestion, stripParticle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SonmalGloss = api;
 })(typeof window !== 'undefined' ? window : globalThis);

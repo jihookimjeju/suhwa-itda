@@ -37,9 +37,10 @@ test('모든 단어가 사전 표제어 번호 · 수형 사진 · 동작 설명
   }
 });
 
-test('문법 규칙이 붙인 끝 · 아니다 · 원하다도 표제어와 이어진다', () => {
+test('문법 규칙이 붙인 아니다 · 원하다도 표제어와 이어지고, 끝은 붙지 않는다', () => {
   const g = toSign('어제 밥 안 먹고 싶었어요', WORDS).tokens;
-  for (const word of ['끝', '아니다', '원하다']) {
+  assert.ok(!g.some((t) => t.gloss === '끝'));
+  for (const word of ['아니다', '원하다']) {
     assert.ok(g.find((t) => t.gloss === word).entry.sl, word);
   }
 });
