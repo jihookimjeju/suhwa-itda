@@ -86,9 +86,15 @@
       if (!state.done) raf = requestAnimationFrame(tick);
     }
 
-    function play(tokens, question) {
+    // only 를 주면 그 단어 하나만 보여 줍니다 (순서 칩을 눌렀을 때)
+    function play(tokens, question, only) {
       stop();
-      tl = A.buildTimeline(tokens, question);
+      if (Number.isInteger(only)) {
+        const one = A.buildTimeline([tokens[only]], question && only === tokens.length - 1);
+        tl = one.map((f) => ({ ...f, index: f.index === 0 ? only : -1 }));
+      } else {
+        tl = A.buildTimeline(tokens, question);
+      }
       start = performance.now();
       lastIndex = null;
       raf = requestAnimationFrame(tick);

@@ -9,13 +9,18 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---- 예시 문장 ----
-  $('examples').innerHTML = EXAMPLES.map((e) => `<button type="button" class="chip">${esc(e)}</button>`).join('');
+  $('examples').innerHTML = EXAMPLES.map((e) => `<button type="button" class="chip" data-text="${esc(e)}">"${esc(e)}"</button>`).join('');
   $('examples').addEventListener('click', (ev) => {
     const b = ev.target.closest('.chip');
     if (!b) return;
-    $('q').value = b.textContent;
-    show(b.textContent);
+    $('q').value = b.dataset.text;
+    $('clear').hidden = false;
+    show(b.dataset.text);
   });
+
+  // 입력이 있을 때만 지우기(×) 버튼을 보여 줍니다
+  $('q').addEventListener('input', () => { $('clear').hidden = !$('q').value; });
+  $('clear').addEventListener('click', () => { $('q').value = ''; $('clear').hidden = true; $('q').focus(); });
 
   $('search').addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -56,73 +61,87 @@
       return;
     }
 
-    const seq = r.tokens.map((t, i) =>
-      `<li class="seq-item${t.known || t.marker ? '' : ' unknown'}"><span class="num">${i + 1}</span>${esc(t.gloss)}</li>`).join('');
+    const seq = r.tokens.map((t, i) => `${i ? '<span class="arrow" aria-hidden="true">→</span>' : ''}<button type="button" class="seq-item${t.known ? '' : ' unknown'}" data-i="${i}"><span class="num">${i + 1}</span>${esc(t.gloss)}</button>`).join('');
 
-    const cards = r.tokens.map((t, i) => `
-      <article class="sign">
-        <header><span class="num">${i + 1}</span><h3>${esc(t.gloss)}</h3></header>
-        ${photoHtml(t)}
-        ${motionHtml(t)}
-        ${t.entry && t.entry.sl
-          ? `<a class="dict" href="${esc(entryUrl(t.entry.sl[0]))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 영상 보기 ↗</a>`
-          : `<a class="dict" href="${esc(dictUrl(dictKeyword(t)))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 찾기 ↗</a>`}
-      </article>`).join('');
-
-    const face = r.face.length
-      ? `<div class="face"><strong>표정도 함께</strong>${r.face.map((f) => `<p>${esc(f)}</p>`).join('')}</div>` : '';
-    const notes = r.notes.length ? `<ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
+    const notes = r.notes.map((n) => `<p class="info-line">ⓘ ${esc(n)}</p>`).join('');
+    const face = r.face.map((f) => `<p class="face-line">☺ 핵심 비수지 기호(표정 · 고개): ${esc(f)}</p>`).join('');
 
     box.innerHTML = `
-      <div class="stage">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="tag-pill">입력한 한국어 문장</span>
+            <p class="said">"${esc(text)}"</p>
+          </div>
+          <button type="button" id="copy" class="ghost-btn">⧉ 수어 어순 복사</button>
+        </div>
+        <hr>
+        <p class="panel-title">☰ 한국수어(KSL) 단어 순서 <span>(누르면 그 동작과 수형 사진을 다시 보여 줍니다)</span></p>
+        <div class="seq">${seq}</div>
+        ${notes || face ? `<div class="info">${notes}${face}</div>` : ''}
+      </div>
+      <div class="panel stage">
         <div class="avatar-card">
           <div id="avatar" class="avatar"></div>
           <p id="av-now" class="av-now">준비</p>
           <p id="av-sub" class="av-sub">&nbsp;</p>
           <div class="av-ctrl">
-            <button type="button" id="av-replay">다시 보기</button>
+            <button type="button" id="av-replay">▶ 전체 다시 보기</button>
             <button type="button" class="speed on" data-speed="1">보통</button>
             <button type="button" class="speed" data-speed="0.5">천천히</button>
           </div>
         </div>
-        <div class="stage-text">
-          <p class="label">입력한 문장</p>
-          <p class="said">“${esc(text)}”</p>
-          <p class="label">수어 문장 순서</p>
-          <ol class="seq">${seq}</ol>
-          ${face}
-          ${notes}
-        </div>
+        <article id="detail" class="detail"></article>
       </div>
-      <p class="label">동작 하나씩 보기</p>
-      <div class="signs">${cards}</div>
       <p class="disclaimer">자동으로 만든 참고용 순서예요. 실제 수어는 상황과 지역에 따라 달라질 수 있어요.</p>`;
     startAvatar(r);
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // ---- 아바타: 지금 하는 단어를 순서 칩 · 카드에서 함께 강조 ----
+  // 지금 보는 단어의 수형 사진 · 설명 · 사전 링크
+  function detailHtml(t, i) {
+    return `
+      <header><span class="num">${i + 1}</span><h3>${esc(t.gloss)}</h3></header>
+      ${photoHtml(t)}
+      ${motionHtml(t)}
+      ${t.entry && t.entry.sl
+        ? `<a class="dict" href="${esc(entryUrl(t.entry.sl[0]))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 영상 보기 ↗</a>`
+        : `<a class="dict" href="${esc(dictUrl(dictKeyword(t)))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 찾기 ↗</a>`}`;
+  }
+
+  // ---- 아바타: 지금 하는 단어를 순서 칩 · 도해 칸에 함께 표시 ----
   let player = null;
   function startAvatar(r) {
     if (player) player.stop();
     const items = [...document.querySelectorAll('.seq-item')];
-    const cards = [...document.querySelectorAll('.sign')];
+    let shown = -1;
+    const showDetail = (i) => {
+      if (i === shown || !r.tokens[i]) return;
+      shown = i;
+      $('detail').innerHTML = detailHtml(r.tokens[i], i);
+    };
+    showDetail(0);
     player = window.SonmalAvatarView.create($('avatar'), (i) => {
       items.forEach((el, n) => el.classList.toggle('now', n === i));
-      cards.forEach((el, n) => el.classList.toggle('now', n === i));
+      showDetail(i);
       const t = r.tokens[i];
       $('av-now').textContent = t ? t.gloss : i === -1 ? '다 봤어요' : '준비';
       $('av-sub').textContent = !t ? ' '
-        : window.SonmalAvatar.hasSign(t.gloss) ? '참고용 동작'
-          : t.marker === 'neg' ? '고개를 저으며 표현'
-            : '동작 준비 중 · 사전 영상에서 확인';
+        : window.SonmalAvatar.hasSign(t.gloss) ? '수형 설명을 옮긴 참고용 동작'
+          : '이 사이트에 없는 단어 · 사전에서 확인';
     });
     player.play(r.tokens, r.question);
-    $('av-replay').addEventListener('click', () => player.replay());
+    $('av-replay').addEventListener('click', () => player.play(r.tokens, r.question));
+    items.forEach((el, i) => el.addEventListener('click', () => player.play(r.tokens, r.question, i)));
     document.querySelectorAll('.speed').forEach((b) => b.addEventListener('click', () => {
       document.querySelectorAll('.speed').forEach((x) => x.classList.toggle('on', x === b));
       player.setSpeed(Number(b.dataset.speed));
     }));
+    $('copy').addEventListener('click', async () => {
+      const order = r.tokens.map((t) => t.gloss).join(' → ');
+      try { await navigator.clipboard.writeText(order); $('copy').textContent = '✓ 복사했어요'; }
+      catch { $('copy').textContent = order; } // 복사가 막힌 환경에서는 글자로라도 보여 줍니다
+    });
   }
 
   // ---- 농문화: 7초마다 번갈아 보여 주기 ----
