@@ -45,25 +45,126 @@
     return s.endsWith('?') || /(니|까|나요|가요|래)\s*$/.test(s);
   }
 
-  function toSign(sentence, words) {
+  // ---- 한글 글자 나누기 (받침 확인 · 바꾸기) ----
+  const isHangul = (ch) => { const c = ch.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172; };
+  const finalOf = (ch) => (isHangul(ch) ? (ch.charCodeAt(0) - 0xac00) % 28 : -1);
+  const vowelOf = (ch) => Math.floor(((ch.charCodeAt(0) - 0xac00) % 588) / 28);
+  const withFinal = (ch, f) => String.fromCharCode(ch.charCodeAt(0) - finalOf(ch) + f);
+  const withVowel = (ch, v) => String.fromCharCode(0xac00 + Math.floor((ch.charCodeAt(0) - 0xac00) / 588) * 588 + v * 28 + finalOf(ch));
+  const F_SS = 20; // ㅆ
+  const F_B = 17; // ㅂ
+  // 줄어든 모음을 되돌립니다: 봐→보, 줘→주, 셔→시, 돼→되
+  const UNCONTRACT = { 9: 8, 14: 13, 6: 20, 10: 11 }; // ㅘ→ㅗ, ㅝ→ㅜ, ㅕ→ㅣ, ㅙ→ㅚ
+
+  const HA_ENDINGS = ['했었어요', '했습니다', '했어요', '했어', '했다', '했고', '합니다', '해요', '해서', '하고', '하는', '해'];
+  const VERB_ENDINGS = ['었었어요', '었습니다', '았습니다', '였습니다', '었어요', '았어요', '였어요', '습니다', '었어', '았어', '였어',
+    '었다', '았다', '었고', '았고', '어요', '아요', '여요', '네요', '는데', '지만', '어서', '아서', '지요', '고요', '죠', '고', '어', '아', '요', '다'];
+
+  // 활용된 말 → 기본형 후보들 (먹었어요 → 먹다, 갔어요 → 가다, 봤어요 → 보다, 갑니다 → 가다)
+  function verbBases(eojeol) {
+    const out = [];
+    for (const e of HA_ENDINGS) {
+      if (eojeol.length > e.length && eojeol.endsWith(e)) { out.push(eojeol.slice(0, -e.length) + '하다'); break; }
+    }
+    for (const e of VERB_ENDINGS) {
+      if (!(eojeol.length > e.length && eojeol.endsWith(e))) continue;
+      let stem = eojeol.slice(0, -e.length);
+      const last = stem[stem.length - 1];
+      if (isHangul(last) && finalOf(last) === F_SS) {
+        const open = withFinal(last, 0); // 갔 → 가
+        out.push(stem.slice(0, -1) + open + '다');
+        const v = vowelOf(open);
+        if (UNCONTRACT[v] !== undefined) out.push(stem.slice(0, -1) + withVowel(open, UNCONTRACT[v]) + '다');
+      }
+      out.push(stem + '다');
+      break;
+    }
+    // ㅂ니다: 갑니다 → 가다
+    if (eojeol.endsWith('니다') && eojeol.length > 2) {
+      const last = eojeol[eojeol.length - 3];
+      if (isHangul(last) && finalOf(last) === F_B) out.push(eojeol.slice(0, -3) + withFinal(last, 0) + '다');
+    }
+    return [...new Set(out)];
+  }
+
+  // 사전 대응표현을 찾기 쉽게 다듬습니다: "(동물)사자" → 사자, "부인(하다)" → 부인 · 부인하다, "-애"는 뺍니다
+  function cleanAlias(a) {
+    const s = a.trim();
+    if (!s || s.startsWith('-') || s.startsWith('※')) return []; // ※ 는 사용 주의 안내라 단어가 아닙니다
+    const m = s.match(/^(.*?)\((.*?)\)(.*)$/);
+    if (!m) return [s];
+    return [...new Set([m[1] + m[3], m[1] + m[2] + m[3]].map((x) => x.trim()).filter(Boolean))];
+  }
+
+  // 단어 찾기 표: 이 사이트 단어 → 그 단어의 사전 대응표현 → 사전 전체 색인 순서로 앞의 것이 이깁니다
+  const lookupCache = new WeakMap();
+  function buildLookup(words, index) {
+    const key = index || words;
+    const hit = lookupCache.get(key);
+    if (hit && hit.words === words) return hit.map;
+    const map = new Map();
+    for (const w of words) map.set(w.word, w);
+    for (const w of words) for (const a of (w.aka || [])) for (const c of cleanAlias(a)) if (!map.has(c)) map.set(c, w);
+    for (const [id, names] of index || []) {
+      const entry = { word: names.split(',')[0].trim(), sl: [id], aliases: names, indexed: true };
+      for (const a of names.split(',')) for (const c of cleanAlias(a)) if (!map.has(c)) map.set(c, entry);
+    }
+    lookupCache.set(key, { words, map });
+    return map;
+  }
+
+  // 이 사이트 단어 줄기로 못 찾은 어절을 기본형 · 대응표현 · 색인으로 다시 찾습니다
+  function lookupEojeol(eojeol, map) {
+    const noun = stripParticle(eojeol);
+    const bases = verbBases(eojeol);
+    for (const c of [eojeol, noun, ...bases]) if (map.has(c)) return [{ base: c, entry: map.get(c) }];
+    // 명사 + 있다/없다: 재미있었어요 → 재미, 재미없어요 → 재미 + 없다
+    for (const b of bases) {
+      const m = b.match(/^(.+?)(있|없)다$/);
+      if (m && map.has(m[1])) {
+        const parts = [{ base: m[1], entry: map.get(m[1]) }];
+        if (m[2] === '없' && map.has('없다')) parts.push({ base: '없다', entry: map.get('없다') });
+        return parts;
+      }
+    }
+    // 끝내 못 찾으면: 조사가 붙은 명사(영화를 · 친구예요)는 조사만 떼고, 동사처럼 끝나면 기본형으로 보여 줍니다
+    const suffix = eojeol.slice(noun.length);
+    const nounLike = noun !== eojeol && !['요', '야', '니', '이니', '야?'].includes(suffix);
+    return [{ base: nounLike || !bases.length ? noun : bases[0], entry: null }];
+  }
+
+  function toSign(sentence, words, index) {
+    const map = buildLookup(words, index);
     const tokens = [];
     let negation = null;
     // 문법 규칙이 붙이는 말(아니다 · 원하다)도 사전 표제어와 이어 줍니다
     const known = (word, extra) => {
       const entry = words.find((w) => w.word === word) || null;
-      return { gloss: word, entry, known: !!entry, ...extra };
+      return { gloss: word, entry, known: !!entry, sign: entry ? word : null, ...extra };
     };
 
-    for (const eojeol of splitWords(sentence)) {
+    for (const [i, eojeol] of splitWords(sentence).entries()) {
+      // 문장 맨 앞의 '네 · 예'는 대답(그래요)입니다. '너'의 '네'와 헷갈리지 않게 먼저 봅니다
+      if (i === 0 && (eojeol === '네' || eojeol === '예')) {
+        const yes = map.get('끄덕이다');
+        tokens.push(yes ? { gloss: '예', entry: yes, known: true, sign: yes.indexed ? null : yes.word } : { gloss: '예', entry: null, known: false });
+        continue;
+      }
       if (eojeol === '안' || eojeol === '못') { negation = eojeol === '못' ? '못하다' : '아니다'; continue; }
       if (eojeol.startsWith('않')) { negation = negation || '아니다'; continue; }
       if (eojeol.startsWith('싶')) { tokens.push(known('원하다')); continue; }
 
       const m = matchWord(eojeol, words);
       if (m) {
-        tokens.push({ gloss: m.entry.word, entry: m.entry, known: true, cat: m.entry.cat, type: m.entry.type });
-      } else {
-        tokens.push({ gloss: stripParticle(eojeol), entry: null, known: false });
+        tokens.push({ gloss: m.entry.word, entry: m.entry, known: true, cat: m.entry.cat, type: m.entry.type, sign: m.entry.word });
+        continue;
+      }
+      for (const p of lookupEojeol(eojeol, map)) {
+        // 대응표현으로 찾으면 글로스는 그 말(재미)로, 동작 · 사진은 같은 수어(반갑다)의 것을 씁니다
+        const e = p.entry;
+        tokens.push(e
+          ? { gloss: p.base, entry: e, known: true, cat: e.cat, sign: e.indexed ? null : e.word }
+          : { gloss: p.base, entry: null, known: false });
       }
     }
 
@@ -95,7 +196,7 @@
     return g.length > 2 && g.endsWith('하다') ? g.slice(0, -2) : g;
   }
 
-  const api = { toSign, dictKeyword, matchWord, splitWords, isQuestion, stripParticle };
+  const api = { toSign, dictKeyword, matchWord, splitWords, isQuestion, stripParticle, verbBases, cleanAlias };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SonmalGloss = api;
 })(typeof window !== 'undefined' ? window : globalThis);

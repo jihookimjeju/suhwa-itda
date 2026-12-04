@@ -6,13 +6,15 @@
 
   function wordHtml(t, i) {
     const e = t.entry;
-    const photo = e && e.sl
+    const photo = e && e.sl && e.sl[1]
       ? `<figure><img src="${SL}/multimedia/multimedia_files/convert/${esc(e.sl[1])}" alt="‘${esc(t.gloss)}’ 수형 사진"><figcaption>수형 사진: 국립국어원 한국수어사전 (CC BY-NC-ND)</figcaption></figure>`
       : '';
     const link = e && e.sl
       ? `${SL}/front/sign/signContentsView.do?origin_no=${e.sl[0]}&top_category=CTE`
       : `${SL}/front/search/searchAllList.do?searchKeyword=${encodeURIComponent(t.gloss)}`;
-    const motion = e && e.motion ? esc(e.motion) : '이 사이트에 없는 단어예요. 사전에서 찾아보세요.';
+    const motion = e && e.motion ? esc(e.motion)
+      : e && e.indexed ? `국립국어원 한국수어사전에 있는 수어예요(대응표현: ${esc(e.aliases)}). 수형 사진 · 설명 · 영상은 아래 링크에서 보세요.`
+        : '이 사이트에 없는 단어예요. 사전에서 찾아보세요.';
     return `<section><h2>${i + 1}. ${esc(t.gloss)}</h2>${photo}<p>${motion}</p><p><a href="${esc(link)}">국립국어원 한국수어사전에서 영상 보기</a></p></section>`;
   }
 

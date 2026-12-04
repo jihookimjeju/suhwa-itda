@@ -33,7 +33,7 @@
 
   // 수형 사진은 바꾸지 않고(변경 금지) 원본 그대로 보여 주며 출처를 붙입니다. 못 불러오면 사진 칸만 숨깁니다.
   function photoHtml(t) {
-    if (!t.entry || !t.entry.sl) return '';
+    if (!t.entry || !t.entry.sl || !t.entry.sl[1]) return '';
     return `<figure class="photo">
         <img src="${esc(photoUrl(t.entry.sl[1]))}" alt="‘${esc(t.gloss)}’ 수형 사진" loading="lazy" onerror="this.closest('figure').hidden=true">
         <figcaption>수형 사진: 국립국어원 한국수어사전 (CC BY-NC-ND)</figcaption>
@@ -42,7 +42,10 @@
 
   function motionHtml(t) {
     const note = t.marker === 'neg' ? '<p class="marker">앞 동작을 부정해요. 고개를 저으며 함께 표현해요.</p>' : '';
-    if (t.entry && t.entry.motion) return `${note}<p class="motion">${esc(t.entry.motion)}</p>`;
+    // 대응표현으로 찾은 말(재미)은 어느 수어와 같은지 알려 줍니다
+    const same = t.entry && !t.entry.indexed && t.entry.word !== t.gloss ? `<p class="marker">‘${esc(t.entry.word)}’와 같은 수어예요.</p>` : '';
+    if (t.entry && t.entry.motion) return `${note}${same}<p class="motion">${esc(t.entry.motion)}</p>`;
+    if (t.entry && t.entry.indexed) return `${note}<p class="motion">국립국어원 한국수어사전에 있는 수어예요. 이 사이트에는 아직 동작 설명이 없어, 수형 사진 · 설명 · 영상은 아래 링크의 사전 화면에서 볼 수 있어요.</p><p class="muted aka">사전 대응표현: ${esc(t.entry.aliases)}</p>`;
     return `${note}<p class="motion muted">이 사이트에 없는 단어예요. 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자로 표현해요.</p>`;
   }
 
@@ -54,7 +57,7 @@
       box.innerHTML = '<p class="empty">한국어 문장을 입력해 주세요.</p>';
       return;
     }
-    const r = toSign(text, WORDS);
+    const r = toSign(text, WORDS, window.SonmalDictIndex);
     if (!r.tokens.length) {
       box.innerHTML = '<p class="empty">바꿀 수 있는 단어를 찾지 못했어요. 다른 문장으로 해 볼까요?</p>';
       return;
@@ -150,7 +153,8 @@
       const t = r.tokens[i];
       $('av-now').textContent = t ? t.gloss : i === -1 ? '다 봤어요' : '준비';
       $('av-sub').textContent = !t ? ' '
-        : window.SonmalAvatar.hasSign(t.gloss) ? '수형 설명을 옮긴 참고용 동작'
+        : t.sign && window.SonmalAvatar.hasSign(t.sign) ? '수형 설명을 옮긴 참고용 동작'
+          : t.entry && t.entry.indexed ? '사전에 있는 수어 · 영상으로 확인'
           : '이 사이트에 없는 단어 · 사전에서 확인';
     });
     player.play(r.tokens, r.question);
