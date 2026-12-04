@@ -71,3 +71,14 @@ test('높임말 의문: 누구세요? → 누구, 어디세요? → 어디', () 
     assert.ok(r.question);
   }
 });
+
+test('배고파 → 배고프다 (이름으로 보지 않는다)', () => {
+  const REAL = require('../js/dict-index.js');
+  const { WORDS } = require('../js/data.js');
+  for (const [s, g] of [['배고파', '배고프다'], ['배고파요', '배고프다'], ['너무 바빠요', '바쁘다'], ['머리 아파', '아프다']]) {
+    const t = toSign(s, WORDS, REAL).tokens.find((x) => x.gloss === g);
+    assert.ok(t && t.entry && !t.name, s);
+  }
+  assert.strictEqual(toSign('배고파', WORDS, REAL).tokens[0].entry.sl[0], 9387);
+  assert.ok(toSign('저는 조성현이에요', WORDS, REAL).tokens.some((x) => x.name));
+});

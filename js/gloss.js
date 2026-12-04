@@ -87,6 +87,13 @@
       const last = eojeol[eojeol.length - 3];
       if (isHangul(last) && finalOf(last) === F_B) out.push(eojeol.slice(0, -3) + withFinal(last, 0) + '다');
     }
+    // 어미가 줄기에 녹아든 말: 배고파 → 배고프다, 바빠요 → 바쁘다, 예뻐 → 예쁘다 (ㅡ 탈락), 가 → 가다
+    const core = eojeol.endsWith('요') && eojeol.length > 1 ? eojeol.slice(0, -1) : eojeol;
+    const tail = core[core.length - 1];
+    if (tail && isHangul(tail) && finalOf(tail) === 0 && (vowelOf(tail) === 0 || vowelOf(tail) === 4)) {
+      out.push(core.slice(0, -1) + withVowel(tail, 18) + '다'); // ㅏ · ㅓ → ㅡ
+      out.push(core + '다');
+    }
     return [...new Set(out)];
   }
 
@@ -173,6 +180,8 @@
     if (!/^[가-힣]{2,4}$/.test(word)) return false;
     if (prev && prev.startsWith('이름')) return true;
     if (next && /^(씨|님)/.test(next)) return true;
+    // 끝이 말끝처럼 생긴 말(배고파 · 졸려 · 맛있네)은 성으로 시작해도 이름으로 보지 않습니다
+    if (/[요다파퍼빠뻐워와해래까냐네죠봐줘려겠]$/.test(word)) return false;
     return word.length === 3 && SURNAMES.includes(word[0]);
   }
 
