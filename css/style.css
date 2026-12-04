@@ -80,6 +80,8 @@ main, .top, .foot { max-width: 1120px; margin: 0 auto; padding-left: 24px; paddi
 .seq-item { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--bg); border-radius: var(--r-sm); padding: 11px 18px 11px 14px; font-size: 17px; font-weight: 800; transition: background 0.2s, border-color 0.2s, color 0.2s; }
 .seq-item:hover { border-color: var(--accent-line); }
 .seq-item.unknown { border-style: dashed; color: var(--sub); }
+.spell { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.spell span { min-width: 40px; padding: 8px 10px; border-radius: 10px; background: var(--soft); color: var(--accent); font-size: 1.3rem; font-weight: 700; text-align: center; }
 .num { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: #f3f4f6; color: #374151; font-size: 12px; font-weight: 700; flex: none; }
 .seq-item.now { background: var(--accent); border-color: var(--accent); color: #fff; }
 .seq-item.now .num { background: rgba(255, 255, 255, 0.25); color: #fff; }

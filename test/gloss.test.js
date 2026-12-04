@@ -47,3 +47,18 @@ test('질문 확인', () => {
 test('빈 입력도 죽지 않는다', () => {
   assert.deepStrictEqual(toSign('', WORDS).tokens, []);
 });
+
+test('이름은 지문자로 자모를 풀어 준다', () => {
+  const { fingerspell } = require('../js/gloss.js');
+  assert.deepStrictEqual(fingerspell('조성현'), ['ㅈ', 'ㅗ', 'ㅅ', 'ㅓ', 'ㅇ', 'ㅎ', 'ㅕ', 'ㄴ']);
+  assert.deepStrictEqual(fingerspell('닭'), ['ㄷ', 'ㅏ', 'ㄹ', 'ㄱ']);
+  const REAL = require('../js/dict-index.js');
+  const { WORDS } = require('../js/data.js');
+  for (const s of ['저는 조성현이에요', '제 이름은 조성현입니다', '조성현 씨 만나요']) {
+    const t = toSign(s, WORDS, REAL).tokens.find((x) => x.gloss === '조성현');
+    assert.ok(t && t.name, s);
+    assert.strictEqual(t.spell.join(''), 'ㅈㅗㅅㅓㅇㅎㅕㄴ');
+  }
+  // 이름이 아닌 모르는 말(주말)은 지문자로 바꾸지 않는다
+  assert.ok(!toSign('주말동안 쉬어요', WORDS, REAL).tokens[0].name);
+});

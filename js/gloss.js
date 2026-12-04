@@ -149,6 +149,30 @@
     return out;
   }
 
+  // 지문자: 한글을 자모로 풀어 한 글자씩 보여 줍니다. 조성현 → ㅈ ㅗ ㅅ ㅓ ㅇ ㅎ ㅕ ㄴ
+  // 겹받침(ㄳ · ㄺ …)은 지문자에 따로 없으니 두 자음으로 나눕니다.
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  const JONG = ['', 'ㄱ', 'ㄲ', 'ㄱㅅ', 'ㄴ', 'ㄴㅈ', 'ㄴㅎ', 'ㄷ', 'ㄹ', 'ㄹㄱ', 'ㄹㅁ', 'ㄹㅂ', 'ㄹㅅ', 'ㄹㅌ', 'ㄹㅍ', 'ㄹㅎ', 'ㅁ', 'ㅂ', 'ㅂㅅ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  function fingerspell(word) {
+    const out = [];
+    for (const ch of String(word)) {
+      const c = ch.charCodeAt(0) - 0xac00;
+      if (c < 0 || c > 11171) continue; // 한글 음절만
+      out.push(CHO[Math.floor(c / 588)], JUNG[Math.floor((c % 588) / 28)], ...JONG[c % 28]);
+    }
+    return out;
+  }
+
+  // 이름처럼 보이는 말: '이름은 ○○', '○○ 씨/님', 또는 흔한 성으로 시작하는 세 글자
+  const SURNAMES = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예봉경';
+  function looksLikeName(word, prev, next) {
+    if (!/^[가-힣]{2,4}$/.test(word)) return false;
+    if (prev && prev.startsWith('이름')) return true;
+    if (next && /^(씨|님)/.test(next)) return true;
+    return word.length === 3 && SURNAMES.includes(word[0]);
+  }
+
   function toSign(sentence, words, index) {
     const map = buildLookup(words, index);
     const tokens = [];
@@ -159,7 +183,8 @@
       return { gloss: word, entry, known: !!entry, sign: entry ? word : null, ...extra };
     };
 
-    for (const [i, eojeol] of joinSplit(splitWords(sentence), map).entries()) {
+    const eojeols = joinSplit(splitWords(sentence), map);
+    for (const [i, eojeol] of eojeols.entries()) {
       // 문장 맨 앞의 '네 · 예'는 대답(그래요)입니다. '너'의 '네'와 헷갈리지 않게 먼저 봅니다
       if (i === 0 && (eojeol === '네' || eojeol === '예')) {
         const yes = map.get('끄덕이다');
@@ -180,7 +205,9 @@
         const e = p.entry;
         tokens.push(e
           ? { gloss: p.base, entry: e, known: true, cat: e.cat, sign: e.indexed ? null : e.word }
-          : { gloss: p.base, entry: null, known: false });
+          : looksLikeName(p.base, eojeols[i - 1], eojeols[i + 1])
+            ? { gloss: p.base, entry: null, known: false, name: true, spell: fingerspell(p.base) }
+            : { gloss: p.base, entry: null, known: false });
       }
     }
 
@@ -199,7 +226,8 @@
     const notes = [];
     if (time.length) notes.push('때를 나타내는 말을 맨 앞으로 옮겼어요.');
     if (wh.length) notes.push('의문사(무엇 · 어디 …)를 문장 맨 뒤로 옮겼어요.');
-    if (tokens.some((t) => !t.known)) notes.push('사전에 없는 단어는 국립국어원 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자(손가락 글자)로 한 글자씩 표현해요.');
+    if (tokens.some((t) => t.name)) notes.push('이름은 수어 단어가 없어 지문자(손가락 글자)로 자모를 한 글자씩 표현해요.');
+    if (tokens.some((t) => !t.known && !t.name)) notes.push('사전에 없는 단어는 국립국어원 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자(손가락 글자)로 한 글자씩 표현해요.');
 
     return { tokens: ordered, question, face, notes };
   }
@@ -212,7 +240,7 @@
     return g.length > 2 && g.endsWith('하다') ? g.slice(0, -2) : g;
   }
 
-  const api = { toSign, dictKeyword, matchWord, splitWords, isQuestion, stripParticle, verbBases, cleanAlias };
+  const api = { toSign, dictKeyword, matchWord, splitWords, isQuestion, stripParticle, verbBases, cleanAlias, fingerspell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SonmalGloss = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -46,6 +46,7 @@
     const same = t.entry && !t.entry.indexed && t.entry.word !== t.gloss ? `<p class="marker">‘${esc(t.entry.word)}’와 같은 수어예요.</p>` : '';
     if (t.entry && t.entry.motion) return `${note}${same}<p class="motion">${esc(t.entry.motion)}</p>`;
     if (t.entry && t.entry.indexed) return `${note}<p class="motion">국립국어원 한국수어사전에 있는 수어예요. 이 사이트에는 아직 동작 설명이 없어, 수형 사진 · 설명 · 영상은 아래 링크의 사전 화면에서 볼 수 있어요.</p><p class="muted aka">사전 대응표현: ${esc(t.entry.aliases)}</p>`;
+    if (t.name) return `<p class="motion">이름이라 수어 단어 대신 <strong>지문자</strong>로 한 글자씩 표현해요.</p><p class="spell" aria-label="지문자 순서">${t.spell.map((j) => `<span>${esc(j)}</span>`).join('')}</p>`;
     return `${note}<p class="motion muted">이 사이트에 없는 단어예요. 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자로 표현해요.</p>`;
   }
 
@@ -135,7 +136,7 @@
     showDetail(0);
     items.forEach((el, i) => el.addEventListener('click', () => showDetail(i)));
     $('copy').addEventListener('click', async () => {
-      const order = r.tokens.map((t) => t.gloss).join(' → ');
+      const order = r.tokens.map((t) => (t.name ? `${t.gloss}(지문자 ${t.spell.join(', ')})` : t.gloss)).join(' → ');
       try { await navigator.clipboard.writeText(order); $('copy').textContent = '✓ 복사했어요'; }
       catch { $('copy').textContent = order; } // 복사가 막힌 환경에서는 글자로라도 보여 줍니다
     });

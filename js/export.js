@@ -14,7 +14,8 @@
       : `${SL}/front/search/searchAllList.do?searchKeyword=${encodeURIComponent(t.gloss)}`;
     const motion = e && e.motion ? esc(e.motion)
       : e && e.indexed ? `국립국어원 한국수어사전에 있는 수어예요(대응표현: ${esc(e.aliases)}). 수형 사진 · 설명 · 영상은 아래 링크에서 보세요.`
-        : '이 사이트에 없는 단어예요. 사전에서 찾아보세요.';
+        : t.name ? `이름이라 지문자로 한 글자씩 표현해요: ${esc(t.spell.join(', '))}`
+          : '이 사이트에 없는 단어예요. 사전에서 찾아보세요.';
     return `<section><h2>${i + 1}. ${esc(t.gloss)}</h2>${photo}<p>${motion}</p><p><a href="${esc(link)}">국립국어원 한국수어사전에서 영상 보기</a></p></section>`;
   }
 
