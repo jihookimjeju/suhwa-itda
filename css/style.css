@@ -43,6 +43,9 @@ main, .top, .foot { max-width: 1120px; margin: 0 auto; padding-left: 24px; paddi
 .top nav a:hover { color: var(--accent); }
 .nav-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 14px; }
 .nav-btn svg { color: var(--green); }
+.save-btn { background: var(--bg); color: #374151; font-size: 15px; }
+.save-btn svg { color: var(--accent); }
+.save-btn:hover { border-color: var(--accent); color: var(--accent); }
 
 /* 검색 */
 .hero { text-align: center; padding: 56px 24px 56px; background: var(--soft); border-bottom: 1px solid var(--line); }
@@ -153,6 +156,8 @@ h2 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 16px; }
 
 @media (max-width: 760px) {
   .top nav a:not(.nav-btn) { display: none; }
+  .top nav { gap: 8px; }
+  .nav-btn { padding: 6px 10px; font-size: 13px; }
   .stage { grid-template-columns: 1fr; }
   .avatar-card { max-width: 320px; margin: 0 auto; width: 100%; }
   .panel { padding: 22px 20px; }

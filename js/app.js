@@ -94,9 +94,33 @@
         <article id="detail" class="detail"></article>
       </div>
       <p class="disclaimer">자동으로 만든 참고용 순서예요. 실제 수어는 상황과 지역에 따라 달라질 수 있어요.</p>`;
+    last = { text, r };
     startAvatar(r);
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  // ---- HTML 저장: 지금 결과를 파일 한 장으로 내려받기 ----
+  let last = null;
+  $('save-html').addEventListener('click', () => {
+    const btn = $('save-html');
+    if (!last) {
+      // 결과가 없으면 저장할 것이 없으니 검색창으로 안내합니다
+      btn.lastChild.textContent = ' 먼저 문장을 넣어 주세요';
+      setTimeout(() => { btn.lastChild.textContent = ' HTML 저장'; }, 2000);
+      $('q').focus();
+      return;
+    }
+    const { buildExportHtml, fileName } = window.SonmalExport;
+    const html = buildExportHtml(last.text, last.r, new Date().toLocaleString('ko-KR'));
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName(last.text);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
 
   // 지금 보는 단어의 수형 사진 · 설명 · 사전 링크
   function detailHtml(t, i) {

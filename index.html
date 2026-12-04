@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>손말잇기 — 한국어로 묻고 수어로 답해요</title>
+  <title>수어잇다 — 한국어로 묻고 수어로 답해요</title>
   <meta name="description" content="한국어 문장을 입력하면 한국수어 문장 순서와 동작을 알려 주는 비영리 학습 사이트">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -14,11 +14,14 @@
         <span class="logo-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg>
         </span>
-        손말잇기 <span class="badge">KSL 가이드</span>
+        수어잇다 <span class="badge">KSL 가이드</span>
       </a>
       <nav>
         <a href="#top">문장 변환</a>
         <a href="#culture">농문화 이야기</a>
+        <button type="button" id="save-html" class="nav-btn save-btn" title="지금 결과를 HTML 파일로 저장">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>
+          HTML 저장</button>
         <a class="nav-btn" href="#source">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           출처 및 비영리 안내</a>
@@ -86,6 +89,7 @@
   <script src="js/gloss.js"></script>
   <script src="js/avatar.js"></script>
   <script src="js/avatar-view.js"></script>
+  <script src="js/export.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
