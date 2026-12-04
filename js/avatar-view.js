@@ -11,6 +11,12 @@
     pinky: '<rect x="-10" y="-22" width="20" height="22" rx="9"/><rect x="3" y="-36" width="6" height="18" rx="3"/>',
     thumb: '<rect x="-10" y="-22" width="20" height="22" rx="9"/><rect x="-3.5" y="-38" width="7" height="20" rx="3.5"/>',
     pinch: '<rect x="-10" y="-22" width="20" height="22" rx="9"/><circle cx="0" cy="-28" r="7" fill="none" stroke-width="5"/>',
+    L: '<rect x="-10" y="-22" width="20" height="22" rx="9"/><rect x="-1" y="-42" width="7" height="24" rx="3.5"/><rect x="-24" y="-17" width="18" height="7" rx="3.5"/>',
+    y: '<rect x="-10" y="-22" width="20" height="22" rx="9"/><rect x="4" y="-38" width="6" height="20" rx="3"/><rect x="-24" y="-17" width="18" height="7" rx="3.5"/>',
+    v: '<rect x="-10" y="-22" width="20" height="22" rx="9"/><rect x="-8" y="-42" width="7" height="24" rx="3.5" transform="rotate(-10 -4 -20)"/><rect x="1" y="-42" width="7" height="24" rx="3.5" transform="rotate(10 4 -20)"/>',
+    three: '<rect x="-10" y="-22" width="20" height="22" rx="9"/><rect x="-8" y="-42" width="7" height="24" rx="3.5"/><rect x="1" y="-42" width="7" height="24" rx="3.5"/><rect x="-24" y="-17" width="18" height="7" rx="3.5"/>',
+    claw: '<rect x="-10" y="-22" width="20" height="22" rx="9"/><path d="M-8 -20 q0 -14 8 -14 q8 0 8 14" fill="none" stroke-width="6" stroke-linecap="round"/>',
+    open: '<rect x="-10" y="-20" width="20" height="20" rx="7"/><rect x="-11" y="-38" width="5" height="20" rx="2.5" transform="rotate(-12 -8 -20)"/><rect x="-4" y="-41" width="5" height="22" rx="2.5"/><rect x="3" y="-40" width="5" height="21" rx="2.5" transform="rotate(10 6 -20)"/><rect x="-26" y="-15" width="16" height="6" rx="3"/><rect x="8" y="-30" width="5" height="14" rx="2.5" transform="rotate(25 10 -18)"/>',
   };
 
   const SVG = `

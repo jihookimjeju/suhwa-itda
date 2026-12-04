@@ -22,11 +22,24 @@
     show($('q').value);
   });
 
+  // 표제어 화면(영상 · 수형 사진 · 수형 설명)으로 바로 갑니다 (origin_no 로 열리는 것 확인함)
+  const entryUrl = (no) => `https://sldict.korean.go.kr/front/sign/signContentsView.do?origin_no=${no}&top_category=CTE`;
+  const photoUrl = (path) => `https://sldict.korean.go.kr/multimedia/multimedia_files/convert/${path}`;
+
+  // 수형 사진은 바꾸지 않고(변경 금지) 원본 그대로 보여 주며 출처를 붙입니다. 못 불러오면 사진 칸만 숨깁니다.
+  function photoHtml(t) {
+    if (!t.entry || !t.entry.sl) return '';
+    return `<figure class="photo">
+        <img src="${esc(photoUrl(t.entry.sl[1]))}" alt="‘${esc(t.gloss)}’ 수형 사진" loading="lazy" onerror="this.closest('figure').hidden=true">
+        <figcaption>수형 사진: 국립국어원 한국수어사전 (CC BY-NC-ND)</figcaption>
+      </figure>`;
+  }
+
   function motionHtml(t) {
-    if (t.marker === 'past') return '<p class="motion">지난 일을 마쳤다는 뜻으로 동사 뒤에 붙여요.</p>';
-    if (t.marker === 'neg') return '<p class="motion">앞 동작을 부정해요. 고개를 저으며 함께 표현해요.</p>';
-    if (t.entry && t.entry.motion) return `<p class="motion">${esc(t.entry.motion)}</p>`;
-    return '<p class="motion muted">동작 설명이 아직 없어요. 사전 영상에서 확인해 주세요.</p>';
+    const note = t.marker === 'past' ? '<p class="marker">지난 일을 마쳤다는 뜻으로 동사 뒤에 붙여요.</p>'
+      : t.marker === 'neg' ? '<p class="marker">앞 동작을 부정해요. 고개를 저으며 함께 표현해요.</p>' : '';
+    if (t.entry && t.entry.motion) return `${note}<p class="motion">${esc(t.entry.motion)}</p>`;
+    return `${note}<p class="motion muted">이 사이트에 없는 단어예요. 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자로 표현해요.</p>`;
   }
 
   function show(sentence) {
@@ -49,8 +62,11 @@
     const cards = r.tokens.map((t, i) => `
       <article class="sign">
         <header><span class="num">${i + 1}</span><h3>${esc(t.gloss)}</h3></header>
+        ${photoHtml(t)}
         ${motionHtml(t)}
-        ${`<a class="dict" href="${esc(dictUrl(dictKeyword(t)))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 영상 찾기 ↗</a>`}
+        ${t.entry && t.entry.sl
+          ? `<a class="dict" href="${esc(entryUrl(t.entry.sl[0]))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 영상 보기 ↗</a>`
+          : `<a class="dict" href="${esc(dictUrl(dictKeyword(t)))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 찾기 ↗</a>`}
       </article>`).join('');
 
     const face = r.face.length
@@ -95,7 +111,7 @@
       items.forEach((el, n) => el.classList.toggle('now', n === i));
       cards.forEach((el, n) => el.classList.toggle('now', n === i));
       const t = r.tokens[i];
-      $('av-now').textContent = t ? t.gloss : i === -1 ? '끝' : '준비';
+      $('av-now').textContent = t ? t.gloss : i === -1 ? '다 봤어요' : '준비';
       $('av-sub').textContent = !t ? ' '
         : window.SonmalAvatar.hasSign(t.gloss) ? '참고용 동작'
           : t.marker === 'neg' ? '고개를 저으며 표현'

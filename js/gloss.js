@@ -56,11 +56,16 @@
     const tokens = [];
     let negation = null;
     let past = false;
+    // 문법 규칙이 붙이는 말(끝 · 아니다 · 원하다)도 사전 표제어와 이어 줍니다
+    const known = (word, extra) => {
+      const entry = words.find((w) => w.word === word) || null;
+      return { gloss: word, entry, known: !!entry, ...extra };
+    };
 
     for (const eojeol of splitWords(sentence)) {
       if (eojeol === '안' || eojeol === '못') { negation = eojeol === '못' ? '못하다' : '아니다'; continue; }
       if (eojeol.startsWith('않')) { negation = negation || '아니다'; if (hasPastMark(eojeol)) past = true; continue; }
-      if (eojeol.startsWith('싶')) { if (hasPastMark(eojeol.slice(1))) past = true; tokens.push({ gloss: '원하다', entry: null, known: false }); continue; }
+      if (eojeol.startsWith('싶')) { if (hasPastMark(eojeol.slice(1))) past = true; tokens.push(known('원하다')); continue; }
 
       const m = matchWord(eojeol, words);
       if (m) {
@@ -78,8 +83,8 @@
     const time = tokens.filter((t) => t.cat === 'time');
     const wh = tokens.filter((t) => t.cat === 'wh');
     const middle = tokens.filter((t) => t.cat !== 'time' && t.cat !== 'wh');
-    if (past) middle.push({ gloss: '끝', entry: null, known: false, marker: 'past' });
-    if (negation) middle.push({ gloss: negation, entry: null, known: false, marker: 'neg' });
+    if (past) middle.push(known('끝', { marker: 'past' }));
+    if (negation) middle.push(known(negation, { marker: 'neg' }));
     const ordered = [...time, ...middle, ...wh];
 
     const question = isQuestion(sentence) || wh.length > 0;

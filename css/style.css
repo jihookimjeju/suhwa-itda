@@ -63,6 +63,10 @@ main, .top, .foot { max-width: 960px; margin: 0 auto; padding-left: 24px; paddin
 .sign header { display: flex; align-items: center; gap: 10px; }
 .sign h3 { margin: 0; font-size: 18px; }
 .motion { flex: 1; margin: 12px 0; }
+.marker { margin: 12px 0 0; font-size: 14px; color: var(--accent); font-weight: 700; }
+.photo { margin: 12px 0 0; }
+.photo img { width: 100%; aspect-ratio: 700 / 466; object-fit: contain; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; display: block; }
+.photo figcaption { font-size: 11px; color: var(--sub); margin-top: 4px; }
 .muted { color: var(--sub); }
 .dict { color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none; }
 .dict:hover { text-decoration: underline; }
@@ -82,7 +86,7 @@ main, .top, .foot { max-width: 960px; margin: 0 auto; padding-left: 24px; paddin
 .av-arm { stroke: var(--shirt); stroke-width: 20; stroke-linecap: round; }
 .av-arm.fore { stroke-width: 16; }
 .av-hand { fill: var(--skin); stroke: var(--skin-line); stroke-width: 1.5; }
-.av-hand circle { stroke: var(--skin); }
+.av-hand circle, .av-hand path { stroke: var(--skin); }
 .av-now { font-size: 22px; font-weight: 800; margin: 12px 0 0; }
 .av-sub { font-size: 13px; color: var(--sub); margin: 0 0 12px; }
 .av-ctrl { display: flex; gap: 6px; justify-content: center; }
