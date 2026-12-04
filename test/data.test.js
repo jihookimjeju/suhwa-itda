@@ -23,3 +23,15 @@ test('사전 검색어: 하다를 떼고, 따로 적은 값은 그대로', () =>
   assert.strictEqual(dictKeyword({ gloss: '먹다' }), '먹다');
   assert.strictEqual(dictKeyword({ gloss: '도와주다', entry: { dict: '돕다' } }), '돕다');
 });
+
+test('지문자: 풀어 낸 자모마다 사전 표제어 · 수형 사진이 있다', () => {
+  const { FINGER } = require('../js/data.js');
+  const { fingerspell } = require('../js/gloss.js');
+  const all = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  for (const j of all) {
+    assert.ok(FINGER[j] && Number.isInteger(FINGER[j][0]) && FINGER[j].length >= 2, j);
+    assert.ok(FINGER[j].slice(1).every((p) => /^\d+\/\d+\/IMG\d+_700X466\.jpg$/.test(p)), j);
+  }
+  // 겹받침까지 풀어도 모두 표에 있는 자모만 나온다
+  for (const j of fingerspell('조성현닭값읽꽃쫓')) assert.ok(FINGER[j], j);
+});

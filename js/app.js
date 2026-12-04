@@ -1,6 +1,6 @@
 // 화면 조립: 검색 → 수어 문장 카드, 농문화 카드 돌리기
 (function () {
-  const { WORDS, EXAMPLES, CULTURE } = window.SonmalData;
+  const { WORDS, EXAMPLES, CULTURE, FINGER } = window.SonmalData;
   const { toSign, dictKeyword } = window.SonmalGloss;
   // 사전 통합검색 주소에 단어를 넣으면 그 단어의 영상 목록이 바로 뜹니다 (브라우저에서 확인함)
   const dictUrl = (word) => `https://sldict.korean.go.kr/front/search/searchAllList.do?searchKeyword=${encodeURIComponent(word)}`;
@@ -40,13 +40,24 @@
       </figure>`;
   }
 
+  // 지문자: 자모마다 사전의 수형 사진을 원본 그대로 보여 주고, 누르면 그 자모의 사전 화면(영상)으로 갑니다
+  function spellHtml(spell) {
+    const cards = spell.map((j, n) => {
+      const f = FINGER[j];
+      const imgs = f ? f.slice(1).map((p) => `<img src="${esc(photoUrl(p))}" alt="지문자 ‘${esc(j)}’ 수형 사진" loading="lazy" onerror="this.hidden=true">`).join('') : '';
+      const body = `<span class="spell-no">${n + 1}</span><strong>${esc(j)}</strong>${imgs}`;
+      return f ? `<a class="spell-card" href="${esc(entryUrl(f[0]))}" target="_blank" rel="noopener" title="사전에서 ‘${esc(j)}’ 영상 보기">${body}</a>` : `<span class="spell-card">${body}</span>`;
+    }).join('');
+    return `<div class="spell" aria-label="지문자 순서">${cards}</div><p class="muted spell-src">지문자 수형 사진: 국립국어원 한국수어사전 (CC BY-NC-ND) · 사진을 누르면 사전 영상으로 이동해요</p>`;
+  }
+
   function motionHtml(t) {
     const note = t.marker === 'neg' ? '<p class="marker">앞 동작을 부정해요. 고개를 저으며 함께 표현해요.</p>' : '';
     // 대응표현으로 찾은 말(재미)은 어느 수어와 같은지 알려 줍니다
     const same = t.entry && !t.entry.indexed && t.entry.word !== t.gloss ? `<p class="marker">‘${esc(t.entry.word)}’와 같은 수어예요.</p>` : '';
     if (t.entry && t.entry.motion) return `${note}${same}<p class="motion">${esc(t.entry.motion)}</p>`;
     if (t.entry && t.entry.indexed) return `${note}<p class="motion">국립국어원 한국수어사전에 있는 수어예요. 이 사이트에는 아직 동작 설명이 없어, 수형 사진 · 설명 · 영상은 아래 링크의 사전 화면에서 볼 수 있어요.</p><p class="muted aka">사전 대응표현: ${esc(t.entry.aliases)}</p>`;
-    if (t.name) return `<p class="motion">이름이라 수어 단어 대신 <strong>지문자</strong>로 한 글자씩 표현해요.</p><p class="spell" aria-label="지문자 순서">${t.spell.map((j) => `<span>${esc(j)}</span>`).join('')}</p>`;
+    if (t.name) return `<p class="motion">이름이라 수어 단어 대신 <strong>지문자</strong>로 한 글자씩 표현해요. 순서대로 따라 해 보세요.</p>${spellHtml(t.spell)}`;
     return `${note}<p class="motion muted">이 사이트에 없는 단어예요. 사전에서 찾아보거나, 이름처럼 수어가 없는 말은 지문자로 표현해요.</p>`;
   }
 
