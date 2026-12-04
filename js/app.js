@@ -78,26 +78,16 @@
           <button type="button" id="copy" class="ghost-btn">⧉ 수어 어순 복사</button>
         </div>
         <hr>
-        <p class="panel-title">☰ 한국수어(KSL) 단어 순서 <span>(누르면 그 동작과 수형 사진을 다시 보여 줍니다)</span></p>
+        <p class="panel-title">☰ 한국수어(KSL) 단어 순서 <span>(누르면 그 단어의 수형 사진과 설명을 보여 줍니다)</span></p>
         <div class="seq">${seq}</div>
         ${notes || face ? `<div class="info">${notes}${face}</div>` : ''}
       </div>
-      <div class="panel stage">
-        <div class="avatar-card">
-          <div id="avatar" class="avatar"></div>
-          <p id="av-now" class="av-now">준비</p>
-          <p id="av-sub" class="av-sub">&nbsp;</p>
-          <div class="av-ctrl">
-            <button type="button" id="av-replay">▶ 전체 다시 보기</button>
-            <button type="button" class="speed on" data-speed="1">보통</button>
-            <button type="button" class="speed" data-speed="0.5">천천히</button>
-          </div>
-        </div>
+      <div class="panel">
         <article id="detail" class="detail"></article>
       </div>
       <p class="disclaimer">자동으로 만든 참고용 순서예요. 실제 수어는 상황과 지역에 따라 달라질 수 있어요.</p>`;
     last = { text, r };
-    startAvatar(r);
+    bindResult(r);
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -135,35 +125,15 @@
         : `<a class="dict" href="${esc(dictUrl(dictKeyword(t)))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 찾기 ↗</a>`}`;
   }
 
-  // ---- 아바타: 지금 하는 단어를 순서 칩 · 도해 칸에 함께 표시 ----
-  let player = null;
-  function startAvatar(r) {
-    if (player) player.stop();
+  // ---- 순서 칩을 누르면 그 단어의 수형 사진 · 설명을 보여 줍니다 ----
+  function bindResult(r) {
     const items = [...document.querySelectorAll('.seq-item')];
-    let shown = -1;
     const showDetail = (i) => {
-      if (i === shown || !r.tokens[i]) return;
-      shown = i;
+      items.forEach((el, n) => el.classList.toggle('now', n === i));
       $('detail').innerHTML = detailHtml(r.tokens[i], i);
     };
     showDetail(0);
-    player = window.SonmalAvatarView.create($('avatar'), (i) => {
-      items.forEach((el, n) => el.classList.toggle('now', n === i));
-      showDetail(i);
-      const t = r.tokens[i];
-      $('av-now').textContent = t ? t.gloss : i === -1 ? '다 봤어요' : '준비';
-      $('av-sub').textContent = !t ? ' '
-        : t.sign && window.SonmalAvatar.hasSign(t.sign) ? '수형 설명을 옮긴 참고용 동작'
-          : t.entry && t.entry.indexed ? '사전에 있는 수어 · 영상으로 확인'
-          : '이 사이트에 없는 단어 · 사전에서 확인';
-    });
-    player.play(r.tokens, r.question);
-    $('av-replay').addEventListener('click', () => player.play(r.tokens, r.question));
-    items.forEach((el, i) => el.addEventListener('click', () => player.play(r.tokens, r.question, i)));
-    document.querySelectorAll('.speed').forEach((b) => b.addEventListener('click', () => {
-      document.querySelectorAll('.speed').forEach((x) => x.classList.toggle('on', x === b));
-      player.setSpeed(Number(b.dataset.speed));
-    }));
+    items.forEach((el, i) => el.addEventListener('click', () => showDetail(i)));
     $('copy').addEventListener('click', async () => {
       const order = r.tokens.map((t) => t.gloss).join(' → ');
       try { await navigator.clipboard.writeText(order); $('copy').textContent = '✓ 복사했어요'; }
