@@ -20,7 +20,7 @@
     { word: '오다', stems: ['오', '왔', '올', '온', '와'], type: 'verb', motion: '검지를 세워 자기 쪽으로 당긴다.' },
     { word: '만나다', stems: ['만나', '만났', '만날', '만난'], type: 'verb', motion: '두 검지를 세워 양쪽에서 가운데로 모아 맞댄다.' },
     { word: '먹다', stems: ['먹'], type: 'verb', motion: '손끝을 모아 입 쪽으로 두어 번 가져간다.' },
-    { word: '도와주다', stems: ['도와', '돕', '도움'], type: 'verb', motion: '엄지를 세운 왼 주먹을 오른 손바닥으로 받쳐 앞으로 밀어준다.' },
+    { word: '도와주다', stems: ['도와', '돕', '도움'], type: 'verb', dict: '돕다', motion: '엄지를 세운 왼 주먹을 오른 손바닥으로 받쳐 앞으로 밀어준다.' },
     { word: '수어', stems: ['수어', '수화'], type: 'noun', motion: '두 손 검지를 펴서 가슴 앞에서 서로 번갈아 돌린다.' },
     { word: '어제', stems: ['어제'], type: 'noun', cat: 'time', motion: '검지를 세워 얼굴 옆에서 어깨 뒤쪽으로 넘긴다(지난 시간은 몸 뒤쪽).' },
     { word: '내일', stems: ['내일'], type: 'noun', cat: 'time', motion: '검지를 세워 얼굴 옆에서 앞으로 내민다(다가올 시간은 몸 앞쪽).' },

@@ -8,6 +8,10 @@
   --accent: #3555ff;
   --accent-soft: #eef1ff;
   --warn: #fff6e5;
+  --skin: #f3c9a6;
+  --skin-line: #c98f66;
+  --shirt: #1f2433;
+  --hair: #2b2420;
   --r-lg: 24px;
   --r-md: 16px;
   --r-pill: 999px;
@@ -65,6 +69,32 @@ main, .top, .foot { max-width: 960px; margin: 0 auto; padding-left: 24px; paddin
 .disclaimer { background: var(--warn); border-radius: var(--r-md); padding: 12px 16px; font-size: 14px; margin: 20px 0 0; }
 .empty { margin: 0; text-align: center; color: var(--sub); }
 
+/* 아바타 */
+.stage { display: grid; grid-template-columns: 280px 1fr; gap: 28px; align-items: start; margin-bottom: 8px; }
+.avatar-card { background: var(--bg); border-radius: var(--r-md); padding: 16px; text-align: center; }
+.avatar { background: var(--accent-soft); border-radius: var(--r-md); aspect-ratio: 300 / 320; overflow: hidden; }
+.av { width: 100%; height: 100%; display: block; }
+.av-skin { fill: var(--skin); }
+.av-shirt { fill: var(--shirt); }
+.av-hair { fill: var(--hair); }
+.av-eye { fill: var(--ink); }
+.av-line { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; fill: none; }
+.av-arm { stroke: var(--shirt); stroke-width: 20; stroke-linecap: round; }
+.av-arm.fore { stroke-width: 16; }
+.av-hand { fill: var(--skin); stroke: var(--skin-line); stroke-width: 1.5; }
+.av-hand circle { stroke: var(--skin); }
+.av-now { font-size: 22px; font-weight: 800; margin: 12px 0 0; }
+.av-sub { font-size: 13px; color: var(--sub); margin: 0 0 12px; }
+.av-ctrl { display: flex; gap: 6px; justify-content: center; }
+.av-ctrl button { border: 1px solid var(--line); background: var(--bg); border-radius: var(--r-pill); padding: 6px 12px; font-size: 13px; }
+.av-ctrl button:hover, .av-ctrl .on { border-color: var(--ink); }
+#av-replay { background: var(--ink); color: #fff; border-color: var(--ink); }
+.seq-item { transition: transform 0.2s, background 0.2s; }
+.seq-item.now { background: var(--accent); color: #fff; transform: translateY(-2px); }
+.seq-item.now .num { background: #fff; color: var(--accent); }
+.sign { outline: 2px solid transparent; transition: outline-color 0.2s; }
+.sign.now { outline-color: var(--accent); }
+
 /* 농문화 */
 .culture { padding: 24px 0 48px; }
 .culture-head { display: flex; align-items: center; justify-content: space-between; }
@@ -100,6 +130,8 @@ h2 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 16px; }
   .search input { font-size: 16px; padding: 0 12px; }
   .search button { padding: 12px 16px; }
   .result { padding: 24px 20px; }
+  .stage { grid-template-columns: 1fr; }
+  .avatar-card { max-width: 300px; margin: 0 auto; width: 100%; }
   .culture-card { padding: 28px 24px; }
   .top nav a:first-child { display: none; }
 }

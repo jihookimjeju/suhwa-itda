@@ -97,7 +97,15 @@
     return { tokens: ordered, question, face, notes };
   }
 
-  const api = { toSign, matchWord, splitWords, hasPastMark, isQuestion, stripParticle };
+  // 사전 통합검색에 넣을 말. 사전 표제어는 '감사하다'가 아니라 '감사'처럼 올라 있어 '하다'를 뗍니다.
+  // 규칙으로 안 맞는 말은 data.js 에 dict 값을 따로 적습니다 (사전에서 직접 검색해 확인한 값).
+  function dictKeyword(token) {
+    if (token.entry && token.entry.dict) return token.entry.dict;
+    const g = token.gloss;
+    return g.length > 2 && g.endsWith('하다') ? g.slice(0, -2) : g;
+  }
+
+  const api = { toSign, dictKeyword, matchWord, splitWords, hasPastMark, isQuestion, stripParticle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SonmalGloss = api;
 })(typeof window !== 'undefined' ? window : globalThis);

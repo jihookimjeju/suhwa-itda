@@ -1,9 +1,9 @@
 // 화면 조립: 검색 → 수어 문장 카드, 농문화 카드 돌리기
 (function () {
   const { WORDS, EXAMPLES, CULTURE } = window.SonmalData;
-  const { toSign } = window.SonmalGloss;
-  // 단어별 딥링크가 확실하지 않아 사전 첫 화면으로 보냅니다 (검색창에 단어를 넣어 찾기)
-  const DICT_URL = 'https://sldict.korean.go.kr/front/main/main.do';
+  const { toSign, dictKeyword } = window.SonmalGloss;
+  // 사전 통합검색 주소에 단어를 넣으면 그 단어의 영상 목록이 바로 뜹니다 (브라우저에서 확인함)
+  const dictUrl = (word) => `https://sldict.korean.go.kr/front/search/searchAllList.do?searchKeyword=${encodeURIComponent(word)}`;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,7 +50,7 @@
       <article class="sign">
         <header><span class="num">${i + 1}</span><h3>${esc(t.gloss)}</h3></header>
         ${motionHtml(t)}
-        ${t.marker ? '' : `<a class="dict" href="${DICT_URL}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 영상 찾기 ↗</a>`}
+        ${`<a class="dict" href="${esc(dictUrl(dictKeyword(t)))}" target="_blank" rel="noopener">사전에서 ‘${esc(t.gloss)}’ 영상 찾기 ↗</a>`}
       </article>`).join('');
 
     const face = r.face.length
@@ -58,16 +58,55 @@
     const notes = r.notes.length ? `<ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
 
     box.innerHTML = `
-      <p class="label">입력한 문장</p>
-      <p class="said">“${esc(text)}”</p>
-      <p class="label">수어 문장 순서</p>
-      <ol class="seq">${seq}</ol>
-      ${face}
-      ${notes}
+      <div class="stage">
+        <div class="avatar-card">
+          <div id="avatar" class="avatar"></div>
+          <p id="av-now" class="av-now">준비</p>
+          <p id="av-sub" class="av-sub">&nbsp;</p>
+          <div class="av-ctrl">
+            <button type="button" id="av-replay">다시 보기</button>
+            <button type="button" class="speed on" data-speed="1">보통</button>
+            <button type="button" class="speed" data-speed="0.5">천천히</button>
+          </div>
+        </div>
+        <div class="stage-text">
+          <p class="label">입력한 문장</p>
+          <p class="said">“${esc(text)}”</p>
+          <p class="label">수어 문장 순서</p>
+          <ol class="seq">${seq}</ol>
+          ${face}
+          ${notes}
+        </div>
+      </div>
       <p class="label">동작 하나씩 보기</p>
       <div class="signs">${cards}</div>
       <p class="disclaimer">자동으로 만든 참고용 순서예요. 실제 수어는 상황과 지역에 따라 달라질 수 있어요.</p>`;
+    startAvatar(r);
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---- 아바타: 지금 하는 단어를 순서 칩 · 카드에서 함께 강조 ----
+  let player = null;
+  function startAvatar(r) {
+    if (player) player.stop();
+    const items = [...document.querySelectorAll('.seq-item')];
+    const cards = [...document.querySelectorAll('.sign')];
+    player = window.SonmalAvatarView.create($('avatar'), (i) => {
+      items.forEach((el, n) => el.classList.toggle('now', n === i));
+      cards.forEach((el, n) => el.classList.toggle('now', n === i));
+      const t = r.tokens[i];
+      $('av-now').textContent = t ? t.gloss : i === -1 ? '끝' : '준비';
+      $('av-sub').textContent = !t ? ' '
+        : window.SonmalAvatar.hasSign(t.gloss) ? '참고용 동작'
+          : t.marker === 'neg' ? '고개를 저으며 표현'
+            : '동작 준비 중 · 사전 영상에서 확인';
+    });
+    player.play(r.tokens, r.question);
+    $('av-replay').addEventListener('click', () => player.replay());
+    document.querySelectorAll('.speed').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.speed').forEach((x) => x.classList.toggle('on', x === b));
+      player.setSpeed(Number(b.dataset.speed));
+    }));
   }
 
   // ---- 농문화: 7초마다 번갈아 보여 주기 ----
