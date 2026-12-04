@@ -85,3 +85,40 @@ test('먼저 갈게 → 먼저 · 가다 (먼즈다 아님), 같이 가 · 나�
   // 못 찾은 말은 지어낸 기본형 대신 원래 말 그대로
   assert.deepStrictEqual(glosses('먼저'), ['먼저']);
 });
+
+test('전체 점검: 사전 색인의 모든 대응표현을 검색하면 그 말(또는 같은 모양의 다른 표제어)로 나온다', () => {
+  const REAL = require('../js/dict-index.js');
+  const { cleanAlias: clean } = require('../js/gloss.js');
+  // 일부러 다르게 보여 주는 말: 동사 활용(가요 · 가면 · 와), 대답(네), 부정(안 · 못 · 않다), 같은 수어(당신 → 너, 저 → 나)
+  const ALLOWED = new Set(['가요', '가면', '와', '네', '안', '못', '않다', '당신', '저']);
+  const bad = [];
+  for (const [, names] of REAL) for (const raw of names.split(',')) for (const w of clean(raw)) {
+    if (/\s/.test(w) || ALLOWED.has(w)) continue;
+    const t = toSign(w, WORDS, REAL).tokens;
+    if (t.length !== 1 || !t[0].entry) { bad.push(`${w} → ${t.map((x) => x.gloss).join(' · ')}`); continue; }
+    const e = t[0].entry;
+    const names2 = [e.word, ...(e.aka || []).flatMap(clean), ...String(e.aliases || '').split(',').flatMap(clean)];
+    if (!names2.includes(w)) bad.push(`${w} → ${t[0].gloss}`);
+  }
+  assert.deepStrictEqual(bad, []);
+});
+
+test('줄기가 다른 단어 앞부분과 겹쳐도 엉뚱한 단어로 바꾸지 않는다', () => {
+  const REAL = require('../js/dict-index.js');
+  const g = (s) => toSign(s, WORDS, REAL).tokens.map((t) => t.gloss);
+  assert.deepStrictEqual(g('가방'), ['가방']);
+  assert.deepStrictEqual(g('가격'), ['가격']);
+  assert.deepStrictEqual(g('오른쪽'), ['오른쪽']);
+  assert.deepStrictEqual(g('오랫동안'), ['오랫동안']);
+  assert.deepStrictEqual(g('갈게요'), ['가다']);
+  assert.deepStrictEqual(g('왔어요'), ['오다']);
+  assert.deepStrictEqual(g('알아요'), ['알다']);
+});
+
+test('X했어요 → 사전 표제어 X (오해했어요 → 오해), 올해 · 오해는 오다가 아님', () => {
+  const REAL = require('../js/dict-index.js');
+  const t = toSign('오해했어요', WORDS, REAL).tokens;
+  assert.strictEqual(t[0].gloss, '오해하다');
+  assert.ok(t[0].entry);
+  assert.deepStrictEqual(toSign('올해 여름', WORDS, REAL).tokens.map((x) => x.gloss), ['올해', '여름']);
+});

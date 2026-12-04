@@ -22,6 +22,33 @@
       .filter(Boolean);
   }
 
+  // 동사 줄기(가 · 갔 · 갈 · 먹 …) 뒤에 올 수 있는 어미
+  const VERB_REST = new Set(['', '다', '요', '고', '고요', '서', '면', '면서', '자', '죠', '지', '지요', '지만', '지마', '네', '네요',
+    '니', '니까', '냐', '나', '나요', '는', '는데', '는데요', '은', '을', '을까', '을까요', '을게', '을게요', '을래', '을래요', '기', '음',
+    '어', '아', '어요', '아요', '어서', '아서', '어도', '아도', '었어', '았어', '었어요', '았어요', '었다', '았다', '었고', '았고',
+    '었습니다', '았습니다', '습니다', '습니까', '세요', '셔요', '셨어요', '셨다', '십니다', '십니까', '시고', '려고', '러', '겠다',
+    '겠어요', '겠습니다', '군요', '구나', '다가', '던', '도', '잖아', '잖아요', '어라', '아라', '으세요', '으면', '으니까', '으러', '은데',
+    '어야', '아야', '었는데', '았는데',
+    // ㅂ 불규칙: 반가 + 워요, 고마 + 워요
+    '워', '워요', '워서', '웠어', '웠어요', '웠다', '웠습니다', '운', '울',
+    // 도와 + 주다: 도와주셔서 · 도와줘요
+    '주다', '주세요', '주셔서', '주셨어요', '주고', '줘', '줘요', '줬어요', '줄래요', '주실래요', '주시겠어요']);
+  // 감사 · 미안 · 사랑 + 하다 꼴은 '하다' 동사 줄기 뒤에서만 (오 + 해 = 오해 · 올 + 해 = 올해는 다른 단어)
+  const HA_REST = new Set([
+    '하다', '해', '해요', '합니다', '했어', '했어요', '했다', '했습니다', '하고', '해서', '하세요', '하셨어요', '하는', '한', '할',
+    '해도', '하면', '하지', '하게', '하니', '하네요', '합니까', '했는데']);
+  // '게 · 까 · 래'는 ㄹ 받침 줄기 뒤에서만 어미입니다(갈게 · 올까). 가게(가게) · 오래(오래)는 다른 단어
+  const AFTER_RIEUL = new Set(['게', '게요', '까', '까요', '래', '래요', '거야', '거예요', '수', '때']);
+  // 사전에 같은 모양의 단어가 있으면 그쪽을 먼저 보는 짧은 어미(가지 · 오기 · 가도 …)
+  const WEAK_REST = new Set(['지', '기', '음', '도', '니', '나', '던', '네', '어', '아', '서', '고', '자', '은', '는', '을']);
+  // 줄기만으로도 말이 되는 꼴(가! · 와 · 몰라 …). 나머지 줄기(배우 · 먹 · 간)만 홀로 오면 사전 단어(배우 · 먹 · 간)로 봅니다
+  const STANDALONE = new Set(['가', '와', '아파', '몰라', '배워', '도와', '원해', '바래', '아니', '아뇨', '고마']);
+  function verbRestOk(stem, rest, word) {
+    if (VERB_REST.has(rest)) return true;
+    if (HA_REST.has(rest)) return word.endsWith('하다') || word === '사랑';
+    return AFTER_RIEUL.has(rest) && finalOf(stem[stem.length - 1]) === 8; // ㄹ 받침
+  }
+
   // 어절 하나를 사전 단어에 맞춥니다. 가장 긴 줄기를 고릅니다.
   function matchWord(eojeol, words) {
     let best = null;
@@ -30,6 +57,10 @@
         if (!eojeol.startsWith(stem)) continue;
         const rest = eojeol.slice(stem.length);
         if (w.type === 'noun' && !PARTICLES.includes(rest) && !HONOR_COPULA.includes(rest)) continue;
+        // 동사 줄기 뒤에는 어미만 와야 합니다: 가 + 방(가방) · 오 + 른쪽(오른쪽) · 알 + 리다(알리다)는 다른 단어
+        if (w.type === 'verb' && !verbRestOk(stem, rest, w.word)) continue;
+        // '-다'는 기본형 줄기 뒤에서만: 갈 + 다(갈다)는 가다가 아닙니다
+        if (w.type === 'verb' && rest === '다' && stem + '다' !== w.word) continue;
         if (!best || stem.length > best.stem.length) best = { entry: w, stem, rest };
       }
     }
@@ -147,6 +178,8 @@
       if (map.has(c)) return [{ base: c, entry: map.get(c) }];
       if (SAME_MEANING[c] && map.has(SAME_MEANING[c])) return [{ base: c, entry: map.get(SAME_MEANING[c]), via: SAME_MEANING[c] }];
     }
+    // 사전 표제어는 '오해하다'가 아니라 '오해'처럼 올라 있는 일이 많습니다
+    for (const b of bases) if (b.length > 2 && b.endsWith('하다') && map.has(b.slice(0, -2))) return [{ base: b, entry: map.get(b.slice(0, -2)) }];
     // 명사 + 있다/없다: 재미있었어요 → 재미, 재미없어요 → 재미 + 없다
     for (const b of bases) {
       const m = b.match(/^(.+?)(있|없)다$/);
@@ -173,7 +206,7 @@
       const joined = next ? eojeols[i] + next : '';
       // 뒤 어절이 조사처럼만 붙는 경우(같이 + 가)는 붙이지 않습니다
       if (joined && stripParticle(joined).length > eojeols[i].length && map.has(stripParticle(joined))) { out.push(joined); i++; continue; }
-      const m = eojeols[i].match(/^(.+?)(동안.*)$/);
+      const m = !map.has(stripParticle(eojeols[i])) && eojeols[i].match(/^(.+?)(동안.*)$/); // 오랫동안은 한 단어
       if (m) out.push(m[1], m[2]);
       else out.push(eojeols[i]);
     }
@@ -228,7 +261,10 @@
       if (eojeol.startsWith('않')) { negation = negation || '아니다'; continue; }
       if (eojeol.startsWith('싶')) { tokens.push(known('원하다')); continue; }
 
-      const m = matchWord(eojeol, words);
+      let m = matchWord(eojeol, words);
+      // 어절 전체가 사전 표제어(제의 · 가지 · 오리 …)이면 줄기를 억지로 맞추지 않고 사전 단어를 씁니다
+      if (m && map.has(eojeol) && (m.rest ? m.entry.type === 'noun' || WEAK_REST.has(m.rest)
+        : m.entry.type === 'verb' && !STANDALONE.has(m.stem) && m.stem !== m.entry.word)) m = null;
       if (m) {
         tokens.push({ gloss: m.entry.word, entry: m.entry, known: true, cat: m.entry.cat, type: m.entry.type, sign: m.entry.word });
         continue;
