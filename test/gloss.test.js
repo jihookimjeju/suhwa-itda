@@ -62,3 +62,12 @@ test('이름은 지문자로 자모를 풀어 준다', () => {
   // 이름이 아닌 모르는 말(주말)은 지문자로 바꾸지 않는다
   assert.ok(!toSign('주말동안 쉬어요', WORDS, REAL).tokens[0].name);
 });
+
+test('높임말 의문: 누구세요? → 누구, 어디세요? → 어디', () => {
+  const { WORDS } = require('../js/data.js');
+  for (const [s, g] of [['누구세요?', '누구'], ['누구십니까?', '누구'], ['어디세요?', '어디']]) {
+    const r = toSign(s, WORDS);
+    assert.deepStrictEqual(r.tokens.map((t) => t.gloss), [g], s);
+    assert.ok(r.question);
+  }
+});

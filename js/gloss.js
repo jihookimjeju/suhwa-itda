@@ -9,6 +9,9 @@
   const PARTICLES = ['', '은', '는', '이', '가', '을', '를', '에', '에서', '에게', '한테', '께', '으로', '로', '와', '과',
     '도', '만', '의', '랑', '이랑', '하고', '부터', '까지', '요', '이에요', '예요', '에요', '입니다', '이야', '야',
     '이요', '인가요', '일까요', '니', '이니', '야?'];
+  // 명사 뒤에 붙는 높임 '이다'(누구세요 · 어디세요 · 누구십니까). 동사(가세요)와 헷갈리지 않게 조사 떼기에는 쓰지 않고
+  // 이 사이트 단어(명사)를 찾을 때만 씁니다.
+  const HONOR_COPULA = ['세요', '이세요', '신가요', '이신가요', '십니까', '이십니까', '셔요', '이셔요'];
   const STRIP_ORDER = PARTICLES.filter(Boolean).sort((a, b) => b.length - a.length);
 
   function splitWords(sentence) {
@@ -26,7 +29,7 @@
       for (const stem of w.stems) {
         if (!eojeol.startsWith(stem)) continue;
         const rest = eojeol.slice(stem.length);
-        if (w.type === 'noun' && !PARTICLES.includes(rest)) continue;
+        if (w.type === 'noun' && !PARTICLES.includes(rest) && !HONOR_COPULA.includes(rest)) continue;
         if (!best || stem.length > best.stem.length) best = { entry: w, stem, rest };
       }
     }
