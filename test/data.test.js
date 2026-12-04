@@ -35,3 +35,10 @@ test('지문자: 풀어 낸 자모마다 사전 표제어 · 수형 사진이 �
   // 겹받침까지 풀어도 모두 표에 있는 자모만 나온다
   for (const j of fingerspell('조성현닭값읽꽃쫓')) assert.ok(FINGER[j], j);
 });
+
+test('사전 색인의 모든 표제어에 수형 사진 · 수형 설명이 있다 (빠짐없이)', () => {
+  const INDEX = require('../js/dict-index.js');
+  const DETAIL = require('../js/dict-detail.js');
+  const miss = INDEX.filter(([id]) => !(DETAIL[id] && DETAIL[id][0].length && DETAIL[id][1])).map(([id]) => id);
+  assert.deepStrictEqual(miss, []);
+});

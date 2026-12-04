@@ -4,15 +4,19 @@
   const SL = 'https://sldict.korean.go.kr';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function wordHtml(t, i) {
+  function wordHtml(t, i, detail) {
     const e = t.entry;
-    const photo = e && e.sl && e.sl[1]
-      ? `<figure><img src="${SL}/multimedia/multimedia_files/convert/${esc(e.sl[1])}" alt="‘${esc(t.gloss)}’ 수형 사진"><figcaption>수형 사진: 국립국어원 한국수어사전 (CC BY-NC-ND)</figcaption></figure>`
+    // 색인 표제어는 사전에서 모은 수형 사진 · 설명(원문)을 씁니다
+    const d = e && e.indexed && detail ? detail[e.sl[0]] : null;
+    const paths = d ? d[0] : e && e.sl && e.sl[1] ? [e.sl[1]] : [];
+    const photo = paths.length
+      ? `<figure>${paths.map((p) => `<img src="${SL}/multimedia/multimedia_files/convert/${esc(p)}" alt="‘${esc(t.gloss)}’ 수형 사진">`).join('')}<figcaption>수형 사진: 국립국어원 한국수어사전 (CC BY-NC-ND)</figcaption></figure>`
       : '';
     const link = e && e.sl
       ? `${SL}/front/sign/signContentsView.do?origin_no=${e.sl[0]}&top_category=CTE`
       : `${SL}/front/search/searchAllList.do?searchKeyword=${encodeURIComponent(t.gloss)}`;
     const motion = e && e.motion ? esc(e.motion)
+      : d && d[1] ? `${esc(d[1])} (수형 설명: 국립국어원 한국수어사전 원문)`
       : e && e.indexed ? `국립국어원 한국수어사전에 있는 수어예요(대응표현: ${esc(e.aliases)}). 수형 사진 · 설명 · 영상은 아래 링크에서 보세요.`
         : t.name ? `이름이라 지문자로 한 글자씩 표현해요: ${esc(t.spell.join(', '))}`
           : '이 사이트에 없는 단어예요. 사전에서 찾아보세요.';
@@ -25,7 +29,7 @@
     return `수어잇다_${base || '결과'}.html`;
   }
 
-  function buildExportHtml(text, result, savedAt) {
+  function buildExportHtml(text, result, savedAt, detail) {
     const order = result.tokens.map((t) => esc(t.gloss)).join(' → ');
     const lines = [...result.notes, ...result.face].map((n) => `<li>${esc(n)}</li>`).join('');
     return `<!DOCTYPE html>
@@ -42,7 +46,7 @@ a{color:#2563eb}footer{border-top:1px solid #e5e7eb;margin-top:32px;padding-top:
 <h1>“${esc(text)}”</h1>
 <p>한국수어 단어 순서</p><p class="order">${order}</p>
 ${lines ? `<ul>${lines}</ul>` : ''}
-${result.tokens.map(wordHtml).join('\n')}
+${result.tokens.map((t, i) => wordHtml(t, i, detail)).join('\n')}
 <footer>자동으로 만든 참고용 순서이며 실제 통역을 대신하지 않습니다. 동작 설명은 국립국어원 한국수어사전의 수형 설명과 같은 동작이 되도록 쓴 문장입니다.<br>
 출처: 국립국어원 한국수어사전 (CC BY-NC-ND 2.0 KR · 비영리 · 변경 금지). 비영리 학습용으로만 사용해 주세요.</footer>
 </body></html>`;

@@ -66,3 +66,10 @@ test('띄어쓰기를 수어 단어로: 다음 주 → 다음주, 주말동안 �
   assert.deepStrictEqual(r.map((t) => t.gloss), ['주말', '동안', '잘', '쉬다', '다음주', '월요일', '만나다']);
   assert.strictEqual(r[4].entry.sl[0], 6443);
 });
+
+test('사전에서 모은 수형 사진 · 설명 파서', () => {
+  const { parse } = require('../tools/build-dict-detail.js');
+  const html = '<dl class="content_view_dis"><dt class="x">수형 사진</dt><dd><a href="http://x/convert/20151121/213686/IMG000204379_700X466.jpg"><img src="http://x/convert/20151121/213686/IMG000204379_700X466.jpg"></a></dd>'
+    + '<dt class="x">수형 설명</dt><dd>두 주먹의 2지를 편다.</dd><br/><dt class="x">결합정보</dt><dd>[남성/위]</dd></dl><span class="copy">[저작자표시-비영리-변경금지] ...</span>';
+  assert.deepStrictEqual(parse(html), { lic: '저작자표시-비영리-변경금지', imgs: ['20151121/213686/IMG000204379_700X466.jpg'], desc: '두 주먹의 2지를 편다.', combo: '[남성/위]' });
+});

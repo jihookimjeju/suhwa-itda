@@ -100,6 +100,8 @@ main, .top, .foot { max-width: 1120px; margin: 0 auto; padding-left: 24px; paddi
 .detail .num { background: var(--accent); color: #fff; }
 .photo { margin: 14px 0 0; }
 .photo img { width: 100%; max-width: 560px; aspect-ratio: 700 / 466; object-fit: contain; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); display: block; }
+.photo.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.photo.many figcaption { grid-column: 1 / -1; }
 .photo figcaption { font-size: 12px; color: var(--sub); margin-top: 6px; }
 .marker { margin: 14px 0 0; font-size: 14px; color: var(--accent); font-weight: 700; }
 .motion { margin: 12px 0; font-size: 16px; }
