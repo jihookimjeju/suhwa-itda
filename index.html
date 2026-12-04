@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>손말잇기 — 한국어로 묻고 수어로 답해요</title>
+  <meta name="description" content="한국어 문장을 입력하면 한국수어 문장 순서와 동작을 알려 주는 비영리 학습 사이트">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="./">손말잇기</a>
+    <nav>
+      <a href="#culture">농문화</a>
+      <a href="#source">출처 · 이용 안내</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">한국어로 묻고, 수어로 답해요</p>
+      <h1>하고 싶은 말을<br>수어로 바꿔 볼까요?</h1>
+      <form id="search" class="search" role="search">
+        <label for="q" class="sr-only">한국어 문장</label>
+        <input id="q" name="q" type="search" autocomplete="off" maxlength="80"
+               placeholder="예: 이름이 뭐예요?">
+        <button type="submit">수어로 보기</button>
+      </form>
+      <div id="examples" class="chips" aria-label="예시 문장"></div>
+    </section>
+
+    <section id="result" class="result" aria-live="polite" hidden></section>
+
+    <section id="culture" class="culture">
+      <div class="culture-head">
+        <h2>오늘의 농문화</h2>
+        <div class="culture-ctrl">
+          <button type="button" id="prev" aria-label="이전 이야기">‹</button>
+          <button type="button" id="next" aria-label="다음 이야기">›</button>
+        </div>
+      </div>
+      <article id="culture-card" class="culture-card"></article>
+      <div id="dots" class="dots"></div>
+    </section>
+
+    <section class="learn">
+      <h2>더 배우고 싶다면</h2>
+      <div class="links">
+        <a href="https://sldict.korean.go.kr/front/main/main.do" target="_blank" rel="noopener">
+          <strong>국립국어원 한국수어사전</strong><span>단어 영상 · 한국어로 찾기</span></a>
+        <a href="https://sldict.korean.go.kr/signhand/hand/main.do" target="_blank" rel="noopener">
+          <strong>수형(손 모양)으로 찾기</strong><span>손 모양 · 위치로 수어 검색</span></a>
+        <a href="https://www.mcst.go.kr/usr/child/enter/hand/handintro.jsp" target="_blank" rel="noopener">
+          <strong>문화체육관광부 ‘손으로 말해요’</strong><span>수어 · 농문화 기초 안내</span></a>
+        <a href="https://wis.seoul.go.kr/wfs/dhs/udr/signDictionary.do" target="_blank" rel="noopener">
+          <strong>서울복지포털 수어사전</strong><span>복지 용어 수어</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer id="source" class="foot">
+    <h2>출처 · 이용 안내</h2>
+    <ul>
+      <li>이 사이트는 수어에 관심을 넓히기 위한 <strong>비영리 학습용</strong> 사이트입니다. 실제 통역을 대신하지 않습니다.</li>
+      <li>수어 문장 순서는 한국수어의 기본 규칙(조사 생략 · 때 먼저 · 의문사 뒤로 · 표정 문법)을 바탕으로 자동으로 만든 <strong>참고용</strong>입니다.</li>
+      <li>동작 설명은 사이트에서 직접 쓴 참고용 문장입니다. 정확한 동작은 <a href="https://sldict.korean.go.kr/front/main/main.do" target="_blank" rel="noopener">국립국어원 한국수어사전</a>의 영상으로 확인해 주세요.</li>
+      <li>국립국어원 한국수어사전 자료는 <a href="https://sldict.korean.go.kr/front/main/copyRightPolicy.do" target="_blank" rel="noopener">저작권 정책</a>에 따라 CC BY-NC-ND 2.0 KR(저작자 표시 · 비영리 · 변경 금지)이며, 일부 동영상은 별도 권리가 있어 이 사이트는 영상을 싣지 않고 링크로만 연결합니다.</li>
+      <li>출처: 국립국어원 한국수어사전, 문화체육관광부 ‘손으로 말해요’, 서울특별시 서울복지포털.</li>
+    </ul>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/gloss.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

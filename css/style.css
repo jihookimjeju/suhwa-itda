@@ -1,0 +1,106 @@
+/* 색 · 모서리 · 글꼴은 여기 :root 한 곳에서만 정합니다 */
+:root {
+  --ink: #111318;
+  --sub: #5b616e;
+  --line: #e7e9ee;
+  --bg: #ffffff;
+  --soft: #f5f6f8;
+  --accent: #3555ff;
+  --accent-soft: #eef1ff;
+  --warn: #fff6e5;
+  --r-lg: 24px;
+  --r-md: 16px;
+  --r-pill: 999px;
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+main, .top, .foot { max-width: 960px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+
+/* 머리 */
+.top { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.logo { font-weight: 800; font-size: 20px; text-decoration: none; letter-spacing: -0.02em; }
+.top nav { display: flex; gap: 20px; }
+.top nav a { text-decoration: none; color: var(--sub); font-size: 15px; }
+.top nav a:hover { color: var(--ink); }
+
+/* 검색 */
+.hero { text-align: center; padding: 72px 0 40px; }
+.eyebrow { color: var(--accent); font-weight: 700; margin: 0 0 12px; }
+.hero h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.25; letter-spacing: -0.03em; margin: 0 0 36px; }
+.search { display: flex; max-width: 640px; margin: 0 auto; padding: 8px; border: 2px solid var(--ink); border-radius: var(--r-pill); background: var(--bg); box-shadow: 0 12px 32px rgba(17, 19, 24, 0.08); }
+.search:focus-within { border-color: var(--accent); }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 18px; padding: 0 20px; background: transparent; }
+.search button { border: 0; border-radius: var(--r-pill); background: var(--ink); color: #fff; font-weight: 700; padding: 14px 24px; white-space: nowrap; }
+.search button:hover { background: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: var(--r-pill); padding: 8px 16px; color: var(--sub); font-size: 14px; }
+.chip:hover { border-color: var(--ink); color: var(--ink); }
+
+/* 결과 */
+.result { background: var(--soft); border-radius: var(--r-lg); padding: 36px; margin: 16px 0 56px; scroll-margin-top: 16px; }
+.label { font-size: 13px; font-weight: 700; color: var(--sub); margin: 24px 0 8px; }
+.label:first-child { margin-top: 0; }
+.said { font-size: 20px; margin: 0; }
+.seq { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; }
+.seq-item { display: flex; align-items: center; gap: 8px; background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 10px 18px 10px 10px; font-size: 18px; font-weight: 700; }
+.seq-item.unknown { background: var(--bg); color: var(--ink); border: 1px dashed var(--sub); }
+.num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; flex: none; }
+.face { background: var(--accent-soft); border-radius: var(--r-md); padding: 16px 20px; margin-top: 16px; }
+.face strong { color: var(--accent); }
+.face p { margin: 4px 0 0; }
+.notes { color: var(--sub); font-size: 14px; padding-left: 20px; margin: 16px 0 0; }
+.signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.sign { background: var(--bg); border-radius: var(--r-md); padding: 20px; display: flex; flex-direction: column; }
+.sign header { display: flex; align-items: center; gap: 10px; }
+.sign h3 { margin: 0; font-size: 18px; }
+.motion { flex: 1; margin: 12px 0; }
+.muted { color: var(--sub); }
+.dict { color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none; }
+.dict:hover { text-decoration: underline; }
+.disclaimer { background: var(--warn); border-radius: var(--r-md); padding: 12px 16px; font-size: 14px; margin: 20px 0 0; }
+.empty { margin: 0; text-align: center; color: var(--sub); }
+
+/* 농문화 */
+.culture { padding: 24px 0 48px; }
+.culture-head { display: flex; align-items: center; justify-content: space-between; }
+h2 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 16px; }
+.culture-ctrl { display: flex; gap: 8px; }
+.culture-ctrl button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 20px; }
+.culture-ctrl button:hover { border-color: var(--ink); }
+.culture-card { min-height: 180px; background: var(--ink); color: #fff; border-radius: var(--r-lg); padding: 36px 40px; }
+.culture-card h3 { font-size: 24px; margin: 0 0 10px; letter-spacing: -0.02em; }
+.culture-card p { margin: 0; color: #d4d7de; max-width: 680px; }
+.culture-card .tag { color: #9fb0ff; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+.culture-card.in { animation: fade 0.5s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dots { display: flex; justify-content: center; gap: 6px; margin-top: 16px; }
+.dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--r-pill); background: var(--line); transition: width 0.3s; }
+.dots button.on { width: 24px; background: var(--ink); }
+
+/* 더 배우기 */
+.learn { padding: 24px 0 64px; }
+.links { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.links a { display: flex; flex-direction: column; gap: 4px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-md); text-decoration: none; }
+.links a:hover { border-color: var(--ink); }
+.links span { color: var(--sub); font-size: 14px; }
+
+/* 출처 */
+.foot { border-top: 1px solid var(--line); padding-top: 40px; padding-bottom: 56px; color: var(--sub); font-size: 14px; }
+.foot h2 { font-size: 16px; color: var(--ink); }
+.foot ul { padding-left: 18px; margin: 0; }
+.foot li { margin-bottom: 6px; }
+
+@media (max-width: 560px) {
+  .hero { padding-top: 40px; }
+  .search input { font-size: 16px; padding: 0 12px; }
+  .search button { padding: 12px 16px; }
+  .result { padding: 24px 20px; }
+  .culture-card { padding: 28px 24px; }
+  .top nav a:first-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .culture-card.in { animation: none; } }
